@@ -1,0 +1,32 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+.venv/
+venv/
+
+# Env
+.env
+backend/.env
+frontend/.env
+
+# Node
+node_modules/
+dist/
+build/
+backend/generated_reports/
+
+# Terraform local state and secrets
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+**/backend.hcl
+
+# Sistema
+.DS_Store
+
+# Editor
+.vscode/
