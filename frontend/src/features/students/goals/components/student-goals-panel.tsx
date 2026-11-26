@@ -7,6 +7,7 @@ import { useDeleteStudentGoal } from "../hooks/use-delete-student-goal"
 import { useStudentGoals } from "../hooks/use-student-goals"
 import type { StudentGoal } from "../types/student-goal"
 import { StudentGoalModal } from "./student-goal-modal"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string
@@ -57,7 +58,7 @@ export function StudentGoalsPanel({ studentId, canManage }: Props) {
       {actionError && <div className="rounded-2xl bg-red-50 p-5 text-sm text-red-700">{actionError}</div>}
 
       {isLoading ? (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">Carregando metas...</div>
+        <LoadingSkeleton label="Carregando metas..." />
       ) : isError ? (
         <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600">Não foi possível carregar as metas.</div>
       ) : goals.length === 0 ? (

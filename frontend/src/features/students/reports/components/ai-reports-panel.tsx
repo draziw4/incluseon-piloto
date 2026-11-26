@@ -29,6 +29,7 @@ import {
   instrumentDefinitions,
   instrumentTypes,
 } from "../../assessments/instrument-definitions"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string
@@ -251,9 +252,7 @@ export function AIReportsPanel({ studentId }: Props) {
       )}
 
       {isLoadingAIUsage && (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-          Carregando uso da IA...
-        </div>
+        <LoadingSkeleton label="Carregando uso da IA..." />
       )}
 
       {aiUsage && (
@@ -351,9 +350,7 @@ export function AIReportsPanel({ studentId }: Props) {
         </div>
 
         {isLoadingSavedReports && (
-          <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-            Carregando histórico de relatórios...
-          </div>
+          <LoadingSkeleton label="Carregando histórico de relatórios..." />
         )}
 
         {isErrorSavedReports && (

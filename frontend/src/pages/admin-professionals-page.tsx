@@ -6,6 +6,7 @@ import { api } from "@/api/client"
 import { roleLabels, toolLabels, type ToolAccess } from "@/features/auth/access"
 import type { AccountStatus, User } from "@/features/auth/types/user"
 import { getApiErrorMessage } from "@/routes/utils/get-api-error-message"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 const professionalRoles = [
   "psychologist",
@@ -153,7 +154,7 @@ export function AdminProfessionalsPage() {
       </section>
 
       {actionError ? <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-5 text-sm text-red-700">{actionError}</div> : null}
-      {professionalsQuery.isLoading ? <div className="rounded-2xl bg-white p-6 text-sm text-zinc-500">Carregando profissionais...</div> : null}
+      {professionalsQuery.isLoading ? <LoadingSkeleton label="Carregando profissionais..." /> : null}
       {professionalsQuery.isError ? <div className="rounded-2xl bg-red-50 p-6 text-sm text-red-700">Não foi possível carregar os cadastros.</div> : null}
 
       {!professionalsQuery.isLoading && !professionalsQuery.isError && visibleProfessionals.length === 0 ? (

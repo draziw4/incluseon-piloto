@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "@/routes/utils/get-api-error-message"
 
 import { usePilotFeedback, useUpdatePilotFeedback } from "../hooks"
 import type { FeedbackCategory, FeedbackStatus, PilotFeedback } from "../types"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 
 const statusLabels: Record<FeedbackStatus, string> = {
@@ -36,7 +37,7 @@ export function PilotFeedbackPage() {
         </div>
       </section>
 
-      {feedbackQuery.isLoading && <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">Carregando feedbacks...</div>}
+      {feedbackQuery.isLoading && <LoadingSkeleton label="Carregando feedbacks..." />}
       {feedbackQuery.isError && <div className="flex items-center gap-3 rounded-2xl border border-red-100 bg-red-50 p-6 text-red-700"><AlertCircle size={20} /><span>{getApiErrorMessage(feedbackQuery.error)}</span></div>}
 
       {feedbackQuery.data?.length === 0 && (

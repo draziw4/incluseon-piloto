@@ -29,7 +29,9 @@ O IncluseON centraliza esse acompanhamento num lugar só, com **permissões por 
 - **Relatórios diários do profissional de apoio**, com fluxo de revisão e devolutiva do AEE.
 - **PAEE e metas**, atendimentos, linha do tempo integrada e painel de análise com gráficos.
 - **Central de notificações** por perfil: vínculos, relatórios para revisar, aniversários e cadastros pendentes.
-- **Organização por turmas e pastas**, guia de orientação profissional e coleta de feedback do piloto.
+- **Organização por turmas e pastas com arrastar e soltar**, atualização otimista e botão de desfazer. Há também um menu "Mover para…" para quem usa teclado ou celular.
+- Interface com transições, entradas em cascata, contagem animada nos indicadores e skeletons de carregamento, tudo respeitando `prefers-reduced-motion`.
+- Guia de orientação profissional e coleta de feedback do piloto.
 
 ## Arquitetura
 

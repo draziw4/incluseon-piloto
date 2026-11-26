@@ -8,6 +8,7 @@ import { CreateAssessmentModal } from "./create-assement-modal"
 import type { Assessment } from "../types/assessment"
 import { api } from "@/api/client"
 import { useQueryClient } from "@tanstack/react-query"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string
@@ -57,9 +58,7 @@ const assessments = Array.isArray(data)
       </div>
 
       {isLoading && (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-          Carregando avaliações...
-        </div>
+        <LoadingSkeleton label="Carregando avaliações..." />
       )}
 
       {isError && (

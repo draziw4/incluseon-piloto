@@ -27,6 +27,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import { hasTool, type ToolAccess } from "@/features/auth/access";
 import { StudentGoalsPanel } from "../goals/components/student-goals-panel";
 import { useStudentProfessionals } from "../team/hooks/use-student-professionals";
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type StudentProfileTab =
   | "overview"
@@ -70,9 +71,7 @@ export function StudentProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-        Carregando perfil do aluno...
-      </div>
+      <LoadingSkeleton label="Carregando perfil do aluno..." />
     );
   }
 

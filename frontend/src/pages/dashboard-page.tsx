@@ -11,6 +11,7 @@ import {
   CheckCircle2
 } from "lucide-react"
 import { Link } from "react-router-dom"
+import { AnimatedNumber } from "@/components/animated-number"
 
 import { useStudents } from "@/features/students/hooks/use-students"
 import { useDashboardSummary } from "@/features/dashboard/hooks/use-dashboard-summary"
@@ -61,7 +62,7 @@ export function DashboardPage() {
         </Link> : null}
       </section>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <DashboardCard
           title="Alunos ativos"
           value={isLoadingStudents ? "..." : String(totalStudents)}
@@ -276,7 +277,7 @@ function DashboardCard({
   icon: React.ReactNode
 }) {
   return (
-    <div className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
+    <div className="interactive-card rounded-2xl border border-blue-100 bg-white p-6 shadow-sm hover:border-blue-200 hover:shadow-md">
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm font-semibold uppercase tracking-wide text-zinc-400">
           {title}
@@ -288,7 +289,15 @@ function DashboardCard({
       </div>
 
       <h3 className="text-4xl font-bold text-blue-950">
-        {value}
+        {value === "..." ? (
+          <span role="status" className="skeleton inline-block h-9 w-16 rounded-lg align-middle">
+            <span className="sr-only">Carregando</span>
+          </span>
+        ) : Number.isFinite(Number(value)) ? (
+          <AnimatedNumber value={Number(value)} />
+        ) : (
+          value
+        )}
       </h3>
 
       <p className="mt-1 text-sm text-zinc-500">

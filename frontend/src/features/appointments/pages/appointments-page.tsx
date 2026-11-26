@@ -41,6 +41,7 @@ import {
 import {
   CreateAppointmentModal
 } from "../components/create-appointment-modal"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 export function AppointmentsPage() {
   const [openModal, setOpenModal] =
@@ -267,9 +268,7 @@ export function AppointmentsPage() {
         </div>
 
         {isLoading && (
-          <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-            Carregando atendimentos...
-          </div>
+          <LoadingSkeleton label="Carregando atendimentos..." />
         )}
 
         {isError && (
@@ -281,7 +280,7 @@ export function AppointmentsPage() {
         {!isLoading &&
           !isError &&
           appointments.length > 0 && (
-            <div className="space-y-4">
+            <div className="motion-stagger space-y-4">
               {appointments.map((appointment) => (
                 <AppointmentCard
                   key={appointment.id}

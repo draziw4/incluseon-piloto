@@ -13,6 +13,7 @@ import { StudentProfessionalCard } from "./student-professional-card";
 import { AddStudentProfessionalModal } from "./add-student-professional-modal";
 
 import { EditStudentProfessionalModal } from "./edit-student-professional-modal";
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string;
@@ -81,9 +82,7 @@ export function StudentTeamPanel({ studentId, canManage }: Props) {
       </div>
 
       {isLoading && (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-          Carregando equipe...
-        </div>
+        <LoadingSkeleton label="Carregando equipe..." />
       )}
 
       {isError && (

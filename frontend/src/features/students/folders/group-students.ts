@@ -18,6 +18,7 @@ export function groupStudentsIntoFolders(
       isCustom: true,
       folderId: customFolder.id,
       canManage: customFolder.can_manage,
+      placement: { folder_id: customFolder.id },
     })
   }
 
@@ -29,7 +30,8 @@ export function groupStudentsIntoFolders(
       continue
     }
 
-    const schoolName = student.school_name?.trim() || "Escola não informada"
+    const informedSchool = student.school_name?.trim() || null
+    const schoolName = informedSchool || "Escola não informada"
     const schoolGrade = student.school_grade?.trim() || null
     const classGroup = student.class_group?.trim() || null
     const automaticKey = [schoolName, schoolGrade || "", classGroup || ""]
@@ -43,6 +45,12 @@ export function groupStudentsIntoFolders(
       students: [],
       isCustom: false,
       canManage: false,
+      placement: {
+        folder_id: null,
+        school_name: informedSchool,
+        school_grade: schoolGrade,
+        class_group: classGroup,
+      },
     }
 
     folder.students.push(student)

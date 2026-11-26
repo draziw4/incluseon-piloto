@@ -28,6 +28,7 @@ import {
 
 import { useStudentBehaviorAnalytics } from "../hooks/use-student-behavior-analytics"
 import type { AnalyticsInsight, FieldCoverageItem, StudentBehaviorAnalytics } from "../types/student-behavior-analytics"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string
@@ -45,7 +46,7 @@ export function StudentAnalyticsPanel({ studentId }: Props) {
   const { data, isLoading, isError } = useStudentBehaviorAnalytics(studentId)
 
   if (isLoading) {
-    return <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500 shadow-sm">Carregando métricas do acompanhamento...</div>
+    return <LoadingSkeleton label="Carregando métricas do acompanhamento..." />
   }
 
   if (isError || !data) {

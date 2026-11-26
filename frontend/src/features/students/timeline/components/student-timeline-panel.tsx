@@ -2,6 +2,7 @@ import { Clock3 } from "lucide-react";
 
 import { useStudentTimeline } from "../hooks/use-student-timeline";
 import { TimelineItemCard } from "./timeline-item-card";
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string;
@@ -24,9 +25,7 @@ export function StudentTimelinePanel({ studentId }: Props) {
       </div>
 
       {isLoading && (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-          Carregando timeline...
-        </div>
+        <LoadingSkeleton label="Carregando timeline..." />
       )}
 
       {isError && (
@@ -36,7 +35,7 @@ export function StudentTimelinePanel({ studentId }: Props) {
       )}
 
       {!isLoading && !isError && items.length > 0 && (
-        <div className="relative space-y-4">
+        <div className="motion-stagger relative space-y-4">
           <div className="absolute `left-[21px]` top-4 h-[calc(100%-2rem)] w-px bg-blue-100" />
 
           {items.map((item, index) => (

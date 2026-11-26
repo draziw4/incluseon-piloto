@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react"
-import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Pencil, Trash2, X } from "lucide-react"
+import { useRef, useState, type DragEvent, type FormEvent } from "react"
+import { ArrowDownToLine, Check, ChevronDown, ChevronRight, Folder, FolderOpen, Pencil, Trash2, X } from "lucide-react"
 
 import type { StudentFolderView } from "../folders/types"
+import { canDropIntoFolder, isStudentInFolder, STUDENT_DRAG_TYPE } from "../folders/move-student"
+import type { Student } from "../types/student"
 import { StudentCard } from "./student-card"
 
 
@@ -14,6 +16,11 @@ type Props = {
   onDeleteStudent: (student: StudentFolderView["students"][number]) => void
   onRename: (folderId: number, name: string) => Promise<boolean>
   onDeleteFolder: (folderId: number, name: string) => Promise<void>
+  allFolders: StudentFolderView[]
+  draggingStudent: Student | null
+  movingStudentId: number | null
+  onDragStateChange: (student: Student | null) => void
+  onMoveStudent: (student: Student, folder: StudentFolderView) => void
 }
 
 export function StudentFolderSection({
@@ -25,8 +32,55 @@ export function StudentFolderSection({
   onDeleteStudent,
   onRename,
   onDeleteFolder,
+  allFolders,
+  draggingStudent,
+  movingStudentId,
+  onDragStateChange,
+  onMoveStudent,
 }: Props) {
   const [isExpanded, setIsExpanded] = useState(true)
+  const [isDropTarget, setIsDropTarget] = useState(false)
+  const dragDepth = useRef(0)
+
+  const acceptsDrop = Boolean(
+    draggingStudent &&
+      !isStudentInFolder(draggingStudent, folder) &&
+      canDropIntoFolder(folder, isAdmin),
+  )
+
+  function moveTargetsFor(student: Student) {
+    return allFolders.filter(
+      (target) => !isStudentInFolder(student, target) && canDropIntoFolder(target, isAdmin),
+    )
+  }
+
+  function handleDragEnter(event: DragEvent<HTMLElement>) {
+    if (!acceptsDrop) return
+    event.preventDefault()
+    dragDepth.current += 1
+    setIsDropTarget(true)
+  }
+
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    if (!acceptsDrop) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = "move"
+  }
+
+  function handleDragLeave() {
+    if (!acceptsDrop) return
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setIsDropTarget(false)
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    dragDepth.current = 0
+    setIsDropTarget(false)
+    if (!acceptsDrop || !draggingStudent) return
+    event.preventDefault()
+    if (event.dataTransfer.getData(STUDENT_DRAG_TYPE) !== String(draggingStudent.id)) return
+    onMoveStudent(draggingStudent, folder)
+  }
   const [isRenaming, setIsRenaming] = useState(false)
   const [draftName, setDraftName] = useState(folder.label)
   const [isSaving, setIsSaving] = useState(false)
@@ -55,7 +109,25 @@ export function StudentFolderSection({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-blue-100 bg-blue-50/40 shadow-sm">
+    <section
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      aria-dropeffect={acceptsDrop ? "move" : undefined}
+      className={[
+        "folder-drop-zone relative overflow-hidden rounded-2xl border border-blue-100 bg-blue-50/40 shadow-sm",
+        draggingStudent && acceptsDrop ? "is-drop-candidate" : "",
+        draggingStudent && !acceptsDrop ? "is-drop-muted" : "",
+        isDropTarget ? "is-drop-target" : "",
+      ].join(" ")}
+    >
+      {isDropTarget && draggingStudent ? (
+        <div className="drop-hint pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-center gap-2 bg-blue-600 py-1.5 text-xs font-semibold text-white">
+          <ArrowDownToLine size={14} />
+          Soltar {draggingStudent.name} em {folder.label}
+        </div>
+      ) : null}
       <div className="flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-4">
         <button
           type="button"
@@ -144,20 +216,26 @@ export function StudentFolderSection({
       {isExpanded ? (
         <div className="motion-reveal border-t border-blue-100 bg-white p-4">
           {folder.students.length ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="motion-stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {folder.students.map((student) => (
                 <StudentCard
                   key={student.id}
                   student={student}
                   canManage={canManageStudents && (isAdmin || student.psychologist_id === currentUserId)}
+                  isMoving={movingStudentId === student.id}
+                  moveTargets={moveTargetsFor(student)}
                   onEdit={onEditStudent}
                   onDelete={onDeleteStudent}
+                  onMove={onMoveStudent}
+                  onDragStateChange={onDragStateChange}
                 />
               ))}
             </div>
           ) : (
             <div className="flex min-h-28 items-center justify-center rounded-xl border border-dashed border-blue-200 bg-blue-50/30 px-4 text-center text-sm text-zinc-500">
-              Pasta vazia. Selecione esta pasta ao cadastrar ou editar um aluno.
+              {canManageStudents
+                ? "Pasta vazia. Arraste um aluno para cá ou use “Mover para…” no card."
+                : "Pasta vazia."}
             </div>
           )}
         </div>

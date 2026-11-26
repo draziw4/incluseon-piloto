@@ -10,6 +10,7 @@ import type { StudentProgressProfessionalType, StudentProgressReport } from "../
 import { StudentProgressReportCard } from "./student-progress-report-card"
 import { StudentProgressReportModal } from "./student-progress-report-modal"
 import { StudentProgressReportReviewModal } from "./student-progress-report-review-modal"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string
@@ -87,7 +88,7 @@ export function StudentProgressReportsPanel({ studentId }: Props) {
 
       <div key={filter} className="motion-tab space-y-4">
         {actionError ? <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{actionError}</div> : null}
-        {isLoading ? <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">Carregando relatórios...</div> : null}
+        {isLoading ? <LoadingSkeleton label="Carregando relatórios..." /> : null}
         {isError ? <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600">Não foi possível carregar os relatórios.</div> : null}
 
         {!isLoading && !isError && reports.length > 0 ? (

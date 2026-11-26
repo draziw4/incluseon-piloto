@@ -9,6 +9,7 @@ import type { BehaviorRecord } from "../types/behavior-record"
 import { api } from "@/api/client"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useQueryClient } from "@tanstack/react-query"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
 
 type Props = {
   studentId: string
@@ -62,9 +63,7 @@ export function BehaviorRecordsPanel({ studentId, canManage }: Props) {
       </div>
 
       {isLoading && (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-          Carregando observações...
-        </div>
+        <LoadingSkeleton label="Carregando observações..." />
       )}
 
       {isError && (
@@ -74,7 +73,7 @@ export function BehaviorRecordsPanel({ studentId, canManage }: Props) {
       )}
 
       {!isLoading && !isError && records && records.length > 0 && (
-        <div className="space-y-4">
+        <div className="motion-stagger space-y-4">
           {records.map((record) => (
             <BehaviorRecordCard
               key={record.id}

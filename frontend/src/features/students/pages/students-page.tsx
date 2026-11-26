@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 
-import { Check, FolderPlus, Plus, Search, Users, X } from "lucide-react"
+import { Check, FolderPlus, Plus, Search, Undo2, Users, X } from "lucide-react"
 
 import { hasTool } from "@/features/auth/access"
 import { useAuth } from "@/features/auth/hooks/use-auth"
@@ -10,8 +10,26 @@ import { DeleteStudentModal } from "../components/delete-student-modal"
 import { StudentFolderSection } from "../components/student-folder-section"
 import { groupStudentsIntoFolders } from "../folders/group-students"
 import { useStudentFolderMutations, useStudentFolders } from "../folders/hooks"
+import { useMoveStudent } from "../folders/move-student"
+import type { StudentFolderView, StudentPlacement } from "../folders/types"
 import { useStudents } from "../hooks/use-students"
 import type { Student } from "../types/student"
+import { LoadingSkeleton } from "@/components/loading-skeleton"
+
+type MoveNotice = {
+  studentName: string
+  folderLabel: string
+  undo?: { studentId: number; placement: StudentPlacement }
+}
+
+function currentPlacement(student: Student): StudentPlacement {
+  return {
+    folder_id: student.folder_id ?? null,
+    school_name: student.school_name ?? null,
+    school_grade: student.school_grade ?? null,
+    class_group: student.class_group ?? null,
+  }
+}
 
 export function StudentsPage() {
   const [search, setSearch] = useState("")
@@ -40,6 +58,15 @@ export function StudentsPage() {
     isError: isFolderLoadError,
   } = useStudentFolders()
   const { createMutation, renameMutation, deleteMutation } = useStudentFolderMutations()
+  const moveMutation = useMoveStudent()
+  const [draggingStudent, setDraggingStudent] = useState<Student | null>(null)
+  const [moveNotice, setMoveNotice] = useState<MoveNotice | null>(null)
+
+  useEffect(() => {
+    if (!moveNotice) return
+    const timeout = window.setTimeout(() => setMoveNotice(null), 6000)
+    return () => window.clearTimeout(timeout)
+  }, [moveNotice])
 
   const students = useMemo(() => data?.items ?? [], [data?.items])
   const folderViews = useMemo(
@@ -93,6 +120,36 @@ export function StudentsPage() {
     }
   }
 
+  async function moveStudentToFolder(student: Student, folder: StudentFolderView) {
+    // The dragged card unmounts once the list updates, so its dragend may never fire.
+    setDraggingStudent(null)
+    const previous = currentPlacement(student)
+
+    try {
+      setFolderActionError("")
+      await moveMutation.mutateAsync({ studentId: student.id, placement: folder.placement })
+      setMoveNotice({
+        studentName: student.name,
+        folderLabel: folder.label,
+        undo: { studentId: student.id, placement: previous },
+      })
+    } catch (error) {
+      setMoveNotice(null)
+      setFolderActionError(getApiErrorMessage(error))
+    }
+  }
+
+  async function undoMove() {
+    const undo = moveNotice?.undo
+    if (!undo) return
+    setMoveNotice(null)
+    try {
+      await moveMutation.mutateAsync(undo)
+    } catch (error) {
+      setFolderActionError(getApiErrorMessage(error))
+    }
+  }
+
   const isLoadingPage = isLoading || isLoadingFolders
   const hasLoadError = isError || isFolderLoadError
 
@@ -102,7 +159,7 @@ export function StudentsPage() {
         <div>
           <h1 className="text-3xl font-bold text-blue-950">Meus alunos</h1>
           <p className="text-sm text-zinc-500">
-            Organize seus alunos em pastas e acesse os perfis de acompanhamento.
+            Organize seus alunos em pastas e turmas. Arraste um card para mudá-lo de lugar.
           </p>
         </div>
 
@@ -194,9 +251,7 @@ export function StudentsPage() {
       </div>
 
       {isLoadingPage ? (
-        <div className="rounded-2xl border border-blue-100 bg-white p-6 text-sm text-zinc-500">
-          Carregando alunos e pastas...
-        </div>
+        <LoadingSkeleton label="Carregando alunos e pastas..." variant="cards" />
       ) : null}
 
       {hasLoadError ? (
@@ -218,6 +273,11 @@ export function StudentsPage() {
               onDeleteStudent={setDeletingStudent}
               onRename={renameFolder}
               onDeleteFolder={deleteFolder}
+              allFolders={folderViews}
+              draggingStudent={draggingStudent}
+              movingStudentId={moveMutation.isPending ? moveMutation.variables?.studentId ?? null : null}
+              onDragStateChange={setDraggingStudent}
+              onMoveStudent={moveStudentToFolder}
             />
           ))}
         </div>
@@ -239,6 +299,30 @@ export function StudentsPage() {
               className="mt-5 rounded-xl bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700"
             >
               + Cadastrar primeiro aluno
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {moveNotice ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="motion-toast fixed bottom-6 left-1/2 z-50 flex w-[min(92vw,28rem)] items-center gap-3 rounded-2xl bg-blue-950 px-4 py-3 text-sm text-white shadow-xl"
+        >
+          <Check size={18} className="shrink-0 text-emerald-300" />
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">{moveNotice.studentName}</span> foi para{" "}
+            <span className="font-semibold">{moveNotice.folderLabel}</span>.
+          </p>
+          {moveNotice.undo ? (
+            <button
+              type="button"
+              onClick={() => void undoMove()}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold text-blue-200 hover:bg-white/10 hover:text-white"
+            >
+              <Undo2 size={15} />
+              Desfazer
             </button>
           ) : null}
         </div>

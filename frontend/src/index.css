@@ -103,6 +103,68 @@ a:active {
   transform: translateY(-2px);
 }
 
+/* Cards enter in a short cascade; capped so long lists don't wait. */
+.motion-stagger > * {
+  animation: ui-rise-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.motion-stagger > :nth-child(2) { animation-delay: 40ms; }
+.motion-stagger > :nth-child(3) { animation-delay: 80ms; }
+.motion-stagger > :nth-child(4) { animation-delay: 120ms; }
+.motion-stagger > :nth-child(5) { animation-delay: 160ms; }
+.motion-stagger > :nth-child(6) { animation-delay: 200ms; }
+.motion-stagger > :nth-child(n + 7) { animation-delay: 240ms; }
+
+.motion-toast {
+  animation: ui-toast-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Drag and drop between folders */
+.interactive-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.97) rotate(-1deg);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.interactive-card.is-moving {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.folder-drop-zone {
+  transition: border-color 200ms ease, box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease, opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folder-drop-zone.is-drop-candidate {
+  border-style: dashed;
+  border-color: rgb(96 165 250);
+}
+
+.folder-drop-zone.is-drop-muted {
+  opacity: 0.55;
+}
+
+.folder-drop-zone.is-drop-target {
+  border-style: solid;
+  border-color: rgb(37 99 235);
+  background-color: rgb(219 234 254 / 0.7);
+  box-shadow: 0 0 0 4px rgb(37 99 235 / 0.15), 0 12px 28px -12px rgb(30 64 175 / 0.35);
+  transform: scale(1.005);
+}
+
+.drop-hint {
+  animation: ui-notice-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Loading placeholders */
+.skeleton {
+  background: linear-gradient(90deg, rgb(239 246 255) 0%, rgb(219 234 254) 50%, rgb(239 246 255) 100%);
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.3s ease-in-out infinite;
+}
+
 .route-loader-dot {
   animation: ui-loader-pulse 900ms ease-in-out infinite alternate;
 }
@@ -241,6 +303,26 @@ a:active {
   }
 }
 
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes ui-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -257,7 +339,9 @@ a:active {
 
   button:not(:disabled):active,
   a:active,
-  .interactive-card:hover {
+  .interactive-card:hover,
+  .interactive-card.is-dragging,
+  .folder-drop-zone.is-drop-target {
     transform: none;
   }
 }
