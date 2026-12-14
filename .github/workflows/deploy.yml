@@ -17,9 +17,6 @@ permissions:
 
 jobs:
   deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -38,14 +35,19 @@ jobs:
       API_DOMAIN: ${{ vars.API_DOMAIN }}
     steps:
       # Sem a AWS configurada, o job termina com sucesso sem publicar nada.
-      # (Um job "skipped" bloquearia o deploy automático do Render, que espera
-      # todos os checks do commit passarem.)
+      # O job nunca é pulado: um check "skipped" bloquearia o deploy automático do Render, que espera
+      # todos os checks do commit passarem.
       - name: Verificar configuração da AWS
         id: gate
         env:
           ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          EVENT: ${{ github.event_name }}
+          CI_RESULT: ${{ github.event.workflow_run.conclusion }}
         run: |
-          if [ -n "$ROLE" ]; then
+          if [ "$EVENT" != "workflow_dispatch" ] && [ "$CI_RESULT" != "success" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CI não terminou com sucesso ($CI_RESULT); nada a publicar."
+          elif [ -n "$ROLE" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
