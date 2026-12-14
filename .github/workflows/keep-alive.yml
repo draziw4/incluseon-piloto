@@ -1,0 +1,34 @@
+name: Manter piloto acordado
+
+# O plano gratuito do Render desliga o serviço após 15 minutos sem acesso.
+# Este agendamento acessa a verificação de saúde a cada 10 minutos para
+# evitar a espera de ~1 minuto no primeiro acesso. O GitHub pode atrasar
+# execuções agendadas em horários de pico.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acessar /api/ready
+        env:
+          URL: https://incluseon-piloto-validacao.onrender.com/api/ready
+        run: |
+          for tentativa in 1 2 3; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$URL" || true)
+            echo "Tentativa $tentativa: HTTP $status"
+            if [ "$status" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::warning::Piloto não respondeu 200 após 3 tentativas"
