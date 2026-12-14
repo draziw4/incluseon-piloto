@@ -31,6 +31,7 @@ import time
 import uuid
 
 from observability import configure_observability
+from services.activity_service import record_activity
 configure_observability()
 logger = logging.getLogger("incluseon.http")
 
@@ -122,6 +123,15 @@ async def operational_controls(request: Request, call_next):
             "duration_ms": duration_ms,
         },
     )
+    if settings.activity_log_enabled:
+        record_activity(
+            method=request.method,
+            path=request.url.path,
+            root_path=request.scope.get("root_path", ""),
+            status_code=response.status_code,
+            duration_ms=duration_ms,
+            user_id=getattr(request.state, "user_id", None),
+        )
     return response
 
 app.include_router(user_router)

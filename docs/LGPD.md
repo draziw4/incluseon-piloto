@@ -36,6 +36,7 @@ O IncluseON trata **dados pessoais de crianças e adolescentes** (art. 14) e **d
 - Em produção, a aplicação **se recusa a iniciar** com segredo fraco, DEBUG ligado, localhost no CORS ou cookies inseguros.
 - PDFs guardados em armazenamento privado e entregues só pela API autenticada.
 - Logs estruturados com request ID e usuário, **sem corpo de requisição**.
+- Trilha de atividade (`activity_events`) visível só para administradores em **Atividade**: guarda usuário, horário, método, rota com ids trocados por `:id` e status. Não guarda IP, corpo, parâmetros de busca nem dados dos alunos. Eventos com mais de 180 dias são apagados automaticamente.
 
 **Minimização e IA (arts. 6º III, 20)**
 - O prompt enviado à OpenAI **não leva nome do aluno, nome do responsável, nome da escola, data de nascimento nem nomes dos profissionais**. Eles viram `[ESTUDANTE]`, `[RESPONSÁVEL]` e `[ESCOLA]`, inclusive dentro dos textos livres, e são recolocados localmente depois da resposta.

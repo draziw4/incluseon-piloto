@@ -20,6 +20,7 @@ class ToolAccess(str, Enum):
     TEAM_MANAGEMENT = "team_management"
     PILOT_FEEDBACK = "pilot_feedback"
     ADMIN_PROFESSIONALS = "admin_professionals"
+    ADMIN_ACTIVITY = "admin_activity"
 
 
 PUBLIC_PROFESSIONAL_ROLES = frozenset(

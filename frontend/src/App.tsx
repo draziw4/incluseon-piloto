@@ -34,6 +34,7 @@ const CaseStudiesPage = lazy(() => modulePages.then((module) => ({ default: modu
 const ReportsPage = lazy(() => modulePages.then((module) => ({ default: module.ReportsPage })))
 const AnalyticsPage = lazy(() => modulePages.then((module) => ({ default: module.AnalyticsPage })))
 const PilotFeedbackPage = lazy(() => import("./features/pilot-feedback/pages/pilot-feedback-page").then((module) => ({ default: module.PilotFeedbackPage })))
+const AdminActivityPage = lazy(() => import("./pages/admin-activity-page").then((module) => ({ default: module.AdminActivityPage })))
 const AdminProfessionalsPage = lazy(() => import("./pages/admin-professionals-page").then((module) => ({ default: module.AdminProfessionalsPage })))
 
 export default function App() {
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="reports" element={<ToolRoute tool="reports"><ReportsPage /></ToolRoute>} />
             <Route path="analytics" element={<ToolRoute tool="analytics"><AnalyticsPage /></ToolRoute>} />
             <Route path="admin/professionals" element={<ToolRoute tool="admin_professionals"><AdminProfessionalsPage /></ToolRoute>} />
+            <Route path="admin/activity" element={<ToolRoute tool="admin_activity"><AdminActivityPage /></ToolRoute>} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="pilot-feedback" element={isPilotMode ? <ToolRoute tool="pilot_feedback"><PilotFeedbackPage /></ToolRoute> : <Navigate to="/" replace />} />
           </Route>

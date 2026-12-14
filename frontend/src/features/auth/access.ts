@@ -17,6 +17,7 @@ export type ToolAccess =
   | "team_management"
   | "pilot_feedback"
   | "admin_professionals"
+  | "admin_activity"
 
 export const roleLabels: Record<string, string> = {
   admin: "Administrador",
@@ -65,6 +66,7 @@ export const toolLabels: Record<ToolAccess, string> = {
   team_management: "Gerenciar equipe e permissões",
   pilot_feedback: "Feedback do piloto",
   admin_professionals: "Aprovar profissionais",
+  admin_activity: "Atividade no sistema",
 }
 
 export function hasTool(user: User | null | undefined, tool: ToolAccess) {

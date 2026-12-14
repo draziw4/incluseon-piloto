@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  LineChart,
   MessageSquareText,
   Sparkles,
   Target,
@@ -37,6 +38,7 @@ export const navigationItems: NavigationItem[] = [
   { label: "Histórico de Estudos", path: "/reports", icon: FileText, tool: "reports" },
   { label: "Métricas e análise", path: "/analytics", icon: BarChart3, tool: "analytics" },
   { label: "Profissionais", path: "/admin/professionals", icon: UserCheck, tool: "admin_professionals" },
+  { label: "Atividade", path: "/admin/activity", icon: LineChart, tool: "admin_activity" },
   ...(isPilotMode
     ? [{ label: "Feedback do piloto", path: "/pilot-feedback", icon: MessageSquareText, tool: "pilot_feedback" as ToolAccess }]
     : [])
@@ -55,6 +57,7 @@ export function getNavigationTitle(pathname: string) {
   if (pathname === "/settings") return "Configurações"
   if (pathname === "/pilot-feedback") return "Feedback do piloto"
   if (pathname === "/admin/professionals") return "Profissionais"
+  if (pathname === "/admin/activity") return "Atividade no sistema"
 
   return matchingItem?.label ?? "IncluseON"
 }

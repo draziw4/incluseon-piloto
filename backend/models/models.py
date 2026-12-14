@@ -944,3 +944,22 @@ class Appointment(Base):
     professional: Mapped["User | None"] = relationship(
         back_populates="appointments"
     )
+
+
+class ActivityEvent(Base):
+    """Uso do sistema para o painel de atividade (sem dados dos casos)."""
+
+    __tablename__ = "activity_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False, index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    path: Mapped[str] = mapped_column(String(200), nullable=False)
+    tool: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    status_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
