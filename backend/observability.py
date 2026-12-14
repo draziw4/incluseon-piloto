@@ -22,12 +22,25 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=True)
 
 
+class HealthCheckAccessFilter(logging.Filter):
+    """Remove do access log do uvicorn as chamadas de health check bem-sucedidas."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args if isinstance(record.args, tuple) else ()
+        if len(args) >= 5:
+            path, status_code = str(args[2]), args[4]
+            if path.split("?", 1)[0].endswith(("/ready", "/health")) and int(status_code) < 400:
+                return False
+        return True
+
+
 def configure_observability() -> None:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(JsonFormatter())
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(settings.log_level.upper())
+    logging.getLogger("uvicorn.access").addFilter(HealthCheckAccessFilter())
 
     if settings.sentry_dsn:
         import sentry_sdk

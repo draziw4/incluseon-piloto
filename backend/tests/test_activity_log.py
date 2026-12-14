@@ -36,3 +36,17 @@ class ActivityLogTests(unittest.TestCase):
                 role_has_tool(role, ToolAccess.ADMIN_ACTIVITY),
                 role == UserRole.ADMIN,
             )
+
+
+class HealthCheckLogFilterTests(unittest.TestCase):
+    def _record(self, path, status_code):
+        import logging
+        return logging.LogRecord("uvicorn.access", logging.INFO, __file__, 0,
+                                 '%s - "%s %s HTTP/%s" %d', ("1.2.3.4:0", "GET", path, "1.1", status_code), None)
+
+    def test_successful_health_checks_are_hidden(self):
+        from observability import HealthCheckAccessFilter
+        log_filter = HealthCheckAccessFilter()
+        self.assertFalse(log_filter.filter(self._record("/api/ready", 200)))
+        self.assertTrue(log_filter.filter(self._record("/api/ready", 503)))
+        self.assertTrue(log_filter.filter(self._record("/api/students/24", 200)))

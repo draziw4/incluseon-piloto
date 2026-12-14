@@ -112,7 +112,9 @@ async def operational_controls(request: Request, call_next):
     if settings.is_production:
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Cache-Control"] = response.headers.get("Cache-Control", "no-store")
-    logger.info(
+    is_quiet_health_check = request.url.path in health_paths and response.status_code < 400
+    log = logger.debug if is_quiet_health_check else logger.info
+    log(
         "audit_event" if request.method in {"POST", "PUT", "PATCH", "DELETE"} else "request_completed",
         extra={
             "request_id": request_id,
