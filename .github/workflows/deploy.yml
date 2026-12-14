@@ -17,12 +17,9 @@ permissions:
 
 jobs:
   deploy:
-    # Skipped until the AWS deploy role is configured in the repository variables.
     if: >-
-      vars.AWS_DEPLOY_ROLE_ARN != '' && (
-        github.event_name == 'workflow_dispatch' ||
-        github.event.workflow_run.conclusion == 'success'
-      )
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -40,18 +37,36 @@ jobs:
       FRONTEND_DOMAIN: ${{ vars.FRONTEND_DOMAIN }}
       API_DOMAIN: ${{ vars.API_DOMAIN }}
     steps:
+      # Sem a AWS configurada, o job termina com sucesso sem publicar nada.
+      # (Um job "skipped" bloquearia o deploy automático do Render, que espera
+      # todos os checks do commit passarem.)
+      - name: Verificar configuração da AWS
+        id: gate
+        env:
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -n "$ROLE" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::AWS_DEPLOY_ROLE_ARN não configurado; deploy na AWS ignorado."
+          fi
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.gate.outputs.enabled == 'true'
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - uses: aws-actions/amazon-ecr-login@v2
+        if: steps.gate.outputs.enabled == 'true'
 
       - name: Build and push backend
+        if: steps.gate.outputs.enabled == 'true'
         id: image
         run: |
           IMAGE_URI="$ECR_REPOSITORY:${{ github.event.workflow_run.head_sha || github.sha }}"
@@ -60,6 +75,7 @@ jobs:
           echo "uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
 
       - name: Register task definitions
+        if: steps.gate.outputs.enabled == 'true'
         id: tasks
         env:
           IMAGE_URI: ${{ steps.image.outputs.uri }}
@@ -78,6 +94,7 @@ jobs:
           echo "worker=$(register_task "$ECS_WORKER_TASK_FAMILY" worker)" >> "$GITHUB_OUTPUT"
 
       - name: Run database migration
+        if: steps.gate.outputs.enabled == 'true'
         env:
           API_TASK: ${{ steps.tasks.outputs.api }}
         run: |
@@ -90,6 +107,7 @@ jobs:
           test "$EXIT_CODE" = "0"
 
       - name: Deploy API and worker
+        if: steps.gate.outputs.enabled == 'true'
         env:
           API_TASK: ${{ steps.tasks.outputs.api }}
           WORKER_TASK: ${{ steps.tasks.outputs.worker }}
@@ -99,12 +117,14 @@ jobs:
           aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_API_SERVICE" "$ECS_WORKER_SERVICE"
 
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.enabled == 'true'
         with:
           node-version: 22.14.0
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Build and publish frontend
+        if: steps.gate.outputs.enabled == 'true'
         working-directory: frontend
         env:
           VITE_API_URL: https://${{ vars.API_DOMAIN }}
@@ -116,6 +136,7 @@ jobs:
           aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" --paths "/*" >/dev/null
 
       - name: Smoke test
+        if: steps.gate.outputs.enabled == 'true'
         run: |
           curl --fail --retry 10 --retry-delay 10 "https://$API_DOMAIN/ready"
           curl --fail --retry 10 --retry-delay 10 "https://$FRONTEND_DOMAIN/"
