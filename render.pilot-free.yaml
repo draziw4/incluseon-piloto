@@ -21,10 +21,12 @@ services:
           property: connectionString
       - key: SECRET_KEY
         generateValue: true
+      # Definidas só no painel, para o Blueprint não apagar a chave nem religar o
+      # modo demonstrativo. Sem elas, valem os padrões seguros do Dockerfile.
       - key: OPENAI_API_KEY
-        value: pilot-demo-no-external-ai
+        sync: false
       - key: PILOT_DEMO_MODE
-        value: "true"
+        sync: false
       # O plano gratuito não tem worker: a própria API gera o estudo de caso.
       - key: AI_JOBS_INLINE
         value: "true"

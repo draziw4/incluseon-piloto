@@ -13,6 +13,10 @@ FROM python:3.12-slim
 WORKDIR /app/backend
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Padrões seguros: sem configuração no painel, o piloto não chama IA externa.
+# O valor de OPENAI_API_KEY é só um marcador, não uma chave.
+ENV PILOT_DEMO_MODE=true
+ENV OPENAI_API_KEY=pilot-demo-no-external-ai
 COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 COPY backend /app/backend

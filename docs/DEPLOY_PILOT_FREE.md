@@ -87,13 +87,40 @@ Para desfazer um deploy, use **Rollback** no painel do Render. O rollback não d
 
 O piloto começa no modo demonstrativo, sem IA externa. Antes de ligar, resolva os itens de base legal e transferência internacional de `docs/LGPD.md` ou mantenha somente dados fictícios.
 
-1. Na OpenAI, crie um projeto só para este ambiente, com limite mensal de gasto, e gere uma chave.
-2. No painel do Render, em **Environment**, troque `OPENAI_API_KEY` pela chave e `PILOT_DEMO_MODE` por `false`. Não grave a chave no repositório.
+1. Na OpenAI, crie um projeto só para este ambiente e gere uma chave com as configurações da próxima seção.
+2. No painel do Render, em **Environment**, preencha `OPENAI_API_KEY` com a chave e `PILOT_DEMO_MODE` com `false`, e use **Save and deploy**. Não grave a chave no repositório.
 3. Opcional: `OPENAI_MODEL` troca o modelo (padrão `gpt-6.1-terra`).
 4. Como administrador, abra **Estudos de Caso IA > Modelo do estudo de caso** e ajuste seções, orientações e exemplos.
 5. Gere um estudo com o aluno fictício e revise o resultado.
 
 Para desligar, volte `PILOT_DEMO_MODE` para `true`.
+
+Essas duas variáveis ficam só no painel (`sync: false` no Blueprint). Se não existirem, a imagem usa o modo demonstrativo. Não volte a colocar valores fixos no `render.pilot-free.yaml`: a sincronização do Blueprint sobrescreveria o painel.
+
+### Limites e validade da chave
+
+Os valores são sugestões para o piloto; ajuste conforme o uso.
+
+| Configuração na OpenAI | Sugestão |
+|---|---|
+| Limite mensal do projeto | US$ 10, com **Enforce a hard limit** ligado (sem isso, só avisa) |
+| Alertas de gasto | US$ 5 e US$ 8 |
+| Recarga automática de créditos | Desligada |
+| Modelos permitidos no projeto | Somente o modelo em uso (padrão `gpt-6.1-terra`) |
+| Tipo de chave | Conta de serviço (service account) do projeto |
+| Permissão | Somente criar respostas (Responses API), se a opção existir |
+| Validade | 90 dias, se a opção existir |
+
+O bloqueio por gasto não é instantâneo e pode passar um pouco do limite. O sistema também limita cada profissional a 30 estudos por mês e 60 reescritas por dia, mas não tem um teto somando todos.
+
+Para trocar a chave, uns 10 dias antes do vencimento:
+
+1. Crie a chave nova. Se usar limite por chave, defina-o de novo.
+2. Troque `OPENAI_API_KEY` no Render e use **Save and deploy**.
+3. Gere um estudo com o aluno fictício.
+4. Só então revogue a chave antiga.
+
+Se a chave vazar, revogue-a imediatamente, antes de criar outra. Com a chave vencida ou o limite atingido, só a IA para; o resto do sistema continua funcionando.
 
 ## Checklist após o deploy
 
