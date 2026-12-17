@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -23,19 +21,22 @@ from models.models import (
 )
 
 from services.permissions_service import (
-    require_student_permission
+    require_student_permission,
+    require_student_report_access
 )
 
-from workers.ai_tasks import (
-    generate_case_study_task
-)
-
-from services.ai_usage_service import (
-    count_user_reports_this_month
-)
-from services.redis_service import register_task_owner
 from config import settings
-from services.pdf.pdf_generator import delete_generated_report, generate_case_study_pdf
+from schemas.ai_report import SectionRewriteRequest, SectionRewriteResponse
+from services.ai_usage_service import (
+    MONTHLY_REPORT_LIMIT,
+    count_user_reports_this_month,
+    register_section_rewrite,
+)
+from services.ai.case_study_sections import join_sections, split_sections
+from services.ai.jobs import create_job, dispatch_job, get_active_job
+from services.ai.providers.openai_provider import AIProviderError
+from services.ai.report_service import rewrite_section
+from services.ai.template_service import get_case_study_template
 from services.ai.case_context import get_case_study_context
 from services.ai.prompt_builder import (
     CASE_STUDY_SECTIONS,
@@ -83,14 +84,20 @@ async def generate_ai_case_study(
     # CHECK MONTHLY LIMIT
     # =====================================
 
+    active_job = await get_active_job(db, student.id)
+    if active_job:
+        return {
+            "message": "Relatório em processamento",
+            "task_id": active_job.id,
+            "already_generated": False,
+        }
+
     reports_this_month = await count_user_reports_this_month(
         db=db,
         user_id=current_user.id
     )
 
-    MONTHLY_LIMIT = 30
-
-    if reports_this_month >= MONTHLY_LIMIT:
+    if reports_this_month >= MONTHLY_REPORT_LIMIT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Limite mensal de relatórios IA atingido"
@@ -105,31 +112,20 @@ async def generate_ai_case_study(
         )
 
     if settings.pilot_demo_mode:
-        report_content = build_pilot_demo_report(student, context)
-        pdf_path = generate_case_study_pdf(
-            student_name=student.name,
-            report_content=report_content,
-            task_id=f"pilot-report-{uuid4()}",
-        )
+        sections = split_sections(build_pilot_demo_report(student, context))
         report = AIReport(
             student_id=student.id,
             created_by_id=current_user.id,
             report_type="case_study",
-            content=report_content,
-            pdf_path=pdf_path,
+            content=join_sections(sections),
+            sections=sections,
             model_used="demonstração local (sem IA externa)",
             prompt_tokens=0,
             completion_tokens=0,
             total_tokens=0,
         )
         db.add(report)
-        try:
-            await db.commit()
-            await db.refresh(report)
-        except Exception:
-            await db.rollback()
-            delete_generated_report(pdf_path)
-            raise
+        await db.commit()
 
         return {
             "message": "Relatório demonstrativo gerado localmente",
@@ -139,21 +135,59 @@ async def generate_ai_case_study(
             "demo_mode": True,
         }
 
-    # =====================================
-    # CREATE CELERY TASK
-    # =====================================
-
-    task = generate_case_study_task.delay(
-        student.id,
-        current_user.id
-    )
-    await register_task_owner(task.id, current_user.id, student.id)
+    job_id = await create_job(db, student.id, current_user.id)
+    await dispatch_job(job_id)
 
     return {
         "message": "Relatório em processamento",
-        "task_id": task.id,
+        "task_id": job_id,
         "already_generated": False
     }
+
+
+@router.get("/student/{student_id}/case-study/active")
+async def get_active_case_study(
+    student_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    """Permite retomar o acompanhamento depois de recarregar a página."""
+    await require_student_report_access(db=db, user=current_user, student_id=student_id)
+    job = await get_active_job(db, student_id)
+    return {"task_id": job.id if job else None}
+
+
+@router.post("/reports/{report_id}/rewrite-section", response_model=SectionRewriteResponse)
+async def rewrite_report_section(
+    report_id: int,
+    data: SectionRewriteRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    """Sugere um novo texto. Nada é salvo: a profissional revisa e decide no editor."""
+    report = await db.get(AIReport, report_id)
+    if not report:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relatório não encontrado")
+    student = await require_student_permission(
+        db=db, user=current_user, student_id=report.student_id, permission="can_generate_ai_report"
+    )
+    if settings.pilot_demo_mode:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A reescrita com IA não está disponível no modo demonstrativo",
+        )
+    context = await get_case_study_context(db, student.id)
+    template = await get_case_study_template(db)
+    await register_section_rewrite(current_user.id)
+    await db.commit()  # devolve a conexão ao pool enquanto a IA responde
+
+    try:
+        content = await rewrite_section(
+            student, context, template, data.title, data.content, data.instruction
+        )
+    except AIProviderError as error:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+    return {"content": content}
 
 
 def build_pilot_demo_report(student, context: dict) -> str:

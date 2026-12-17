@@ -20,8 +20,4 @@ async def get_case_study_context(db: AsyncSession, student_id: int) -> dict:
 
     return {
         "assessments": select_case_study_sources(assessments_result.scalars().all()),
-        "behavior_records": [],
-        "goals": [],
-        "appointments": [],
-        "analytics": {},
     }

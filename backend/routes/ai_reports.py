@@ -25,13 +25,13 @@ from models.models import (
 
 from schemas.ai_report import AIReportResponse, AIReportUpdate
 
+from services.ai.case_study_sections import join_sections
 from services.permissions_service import (
     require_student_permission,
     require_student_report_access
 )
 from services.pdf.pdf_generator import (
     delete_generated_report,
-    generate_case_study_pdf,
     generate_case_study_pdf_bytes,
     read_generated_report
 )
@@ -100,7 +100,7 @@ async def update_ai_report(
             detail="Este relatório foi alterado por outro profissional. Atualize a página antes de editar novamente."
         )
 
-    student = await require_student_permission(
+    await require_student_permission(
         db=db,
         user=current_user,
         student_id=report.student_id,
@@ -108,12 +108,6 @@ async def update_ai_report(
     )
 
     previous_pdf_path = report.pdf_path
-    next_revision = report.revision + 1
-    new_pdf_path = generate_case_study_pdf(
-        student_name=student.name,
-        report_content=data.content,
-        task_id=f"report-{report.id}-v{next_revision}"
-    )
 
     revision = AIReportRevision(
         report_id=report.id,
@@ -123,20 +117,17 @@ async def update_ai_report(
     )
     db.add(revision)
 
-    report.content = data.content
-    report.pdf_path = new_pdf_path
-    report.revision = next_revision
+    sections = [section.model_dump() for section in data.sections]
+    report.sections = sections
+    report.content = join_sections(sections)
+    report.pdf_path = None  # o PDF é gerado no download
+    report.revision += 1
     report.last_edited_by_id = current_user.id
 
-    try:
-        await db.commit()
-        await db.refresh(report)
-    except Exception:
-        await db.rollback()
-        delete_generated_report(new_pdf_path)
-        raise
+    await db.commit()
+    await db.refresh(report)
 
-    if previous_pdf_path and previous_pdf_path != new_pdf_path:
+    if previous_pdf_path:
         delete_generated_report(previous_pdf_path)
 
     return report
@@ -161,6 +152,7 @@ async def download_ai_report(
         pdf_content = generate_case_study_pdf_bytes(
             student_name=student.name,
             report_content=report.content,
+            sections=report.sections,
         )
 
     return Response(

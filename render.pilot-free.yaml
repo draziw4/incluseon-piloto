@@ -25,6 +25,9 @@ services:
         value: pilot-demo-no-external-ai
       - key: PILOT_DEMO_MODE
         value: "true"
+      # O plano gratuito não tem worker: a própria API gera o estudo de caso.
+      - key: AI_JOBS_INLINE
+        value: "true"
       - key: SELF_REGISTRATION_ENABLED
         value: "true"
       - key: GOOGLE_CLIENT_ID

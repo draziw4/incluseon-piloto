@@ -8,7 +8,5 @@ export type GenerateCaseStudyResponse = {
 export type TaskStatusResponse = {
   task_id: string
   status: "PENDING" | "STARTED" | "SUCCESS" | "FAILURE"
-  report?: string | null
-  pdf_url?: string | null
   error?: string | null
 }

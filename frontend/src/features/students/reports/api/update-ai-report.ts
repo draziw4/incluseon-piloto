@@ -1,17 +1,17 @@
 import { api } from "@/api/client"
 
-import type { SavedAIReport } from "../types/saved-ai-report"
+import type { ReportSection, SavedAIReport } from "../types/saved-ai-report"
 
 type UpdateAIReportParams = {
   reportId: number
-  content: string
+  sections: ReportSection[]
   expectedRevision: number
 }
 
-export async function updateAIReport({ reportId, content, expectedRevision }: UpdateAIReportParams) {
+export async function updateAIReport({ reportId, sections, expectedRevision }: UpdateAIReportParams) {
   const response = await api.patch<SavedAIReport>(
     `/ai-reports/${reportId}`,
-    { content, expected_revision: expectedRevision }
+    { sections, expected_revision: expectedRevision }
   )
 
   return response.data

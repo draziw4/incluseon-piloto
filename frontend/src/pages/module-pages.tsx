@@ -1,5 +1,7 @@
 import { Activity, BarChart3, Brain, ClipboardList, FileText, Sparkles, Target } from "lucide-react"
 
+import { Link } from "react-router-dom"
+
 import { ResourceHubPage } from "./resource-hub-page"
 import { hasTool } from "@/features/auth/access"
 import { useAuth } from "@/features/auth/hooks/use-auth"
@@ -26,7 +28,10 @@ export function GoalsPage() {
 }
 
 export function CaseStudiesPage() {
-  return <ResourceHubPage title="Estudos de Caso IA" eyebrow="Apoio à análise profissional" description="Gere estudos de caso a partir dos dados já registrados. O conteúdo produzido por IA deve sempre passar por revisão profissional antes do uso." icon={Sparkles} tab="reports" actionLabel="Abrir estudos" emptyHint="Escolha o aluno para gerar ou consultar estudos de caso." />
+  return <div className="space-y-4">
+    <Link to="/case-studies/model" className="inline-flex min-h-11 items-center rounded-xl border border-blue-100 bg-white px-4 text-sm font-medium text-blue-700 hover:bg-blue-50">Modelo do estudo de caso</Link>
+    <ResourceHubPage title="Estudos de Caso IA" eyebrow="Apoio à análise profissional" description="Gere estudos de caso a partir dos dados já registrados. O conteúdo produzido por IA deve sempre passar por revisão profissional antes do uso." icon={Sparkles} tab="reports" actionLabel="Abrir estudos" emptyHint="Escolha o aluno para gerar ou consultar estudos de caso." />
+  </div>
 }
 
 export function ReportsPage() {

@@ -8,11 +8,12 @@ import {
 } from "lucide-react"
 
 import { useQueryClient } from "@tanstack/react-query"
+import { Link } from "react-router-dom"
 
 import { getApiErrorMessage } from "@/routes/utils/get-api-error-message"
 
 import { useGenerateCaseStudy } from "../hooks/use-generate-case-study"
-import { useTaskStatus } from "../hooks/use-task-status"
+import { useActiveCaseStudy, useTaskStatus } from "../hooks/use-task-status"
 import { useStudentAIReports } from "../hooks/use-student-id-reports"
 import { useAIUsage } from "../hooks/use-ai-usage"
 
@@ -21,6 +22,7 @@ import { SavedAIReportCard } from "./saved-ai-report-card"
 import { EditAIReportModal } from "./edit-ai-report-modal"
 import type { SavedAIReport } from "../types/saved-ai-report"
 import { downloadAIReport } from "../api/download-ai-report"
+import { hasTool } from "@/features/auth/access"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useStudentProfessionals } from "../../team/hooks/use-student-professionals"
 import { useStudent } from "../../hooks/use-student"
@@ -56,7 +58,9 @@ export function AIReportsPanel({ studentId }: Props) {
 
   const generateMutation = useGenerateCaseStudy()
 
-  const { data: taskStatus } = useTaskStatus(taskId)
+  const { data: activeTaskId } = useActiveCaseStudy(studentId)
+  // Retoma um pedido em andamento quando a página é reaberta.
+  const { data: taskStatus } = useTaskStatus(taskId ?? activeTaskId ?? null)
 
   const {
     data: savedReports,
@@ -170,8 +174,13 @@ export function AIReportsPanel({ studentId }: Props) {
             </h2>
 
             <p className="mt-1 text-sm text-zinc-500">
-              Consolide os instrumentais nas etapas do Estudo de Caso da PNEEI. O documento orienta a elaboração do PAEE e do PEI e deve ser revisado pela equipe.
+              Consolide os instrumentais seguindo o modelo da instituição. O documento orienta a elaboração do PAEE e do PEI e deve ser revisado pela equipe.
             </p>
+            {hasTool(user, "ai_case_studies") && (
+              <Link to="/case-studies/model" className="mt-2 inline-block py-1 text-sm font-medium text-blue-700 hover:underline">
+                Ver modelo do estudo de caso
+              </Link>
+            )}
           </div>
 
           <button
@@ -296,8 +305,8 @@ export function AIReportsPanel({ studentId }: Props) {
               </h3>
 
               <p className="text-sm">
-                A IA está analisando os dados do aluno. Isso pode levar alguns
-                segundos.
+                A IA está analisando os dados do aluno. Isso pode levar até
+                alguns minutos. Você pode sair desta página: avisamos pelo sino.
               </p>
             </div>
           </div>
@@ -323,24 +332,10 @@ export function AIReportsPanel({ studentId }: Props) {
         </div>
       )}
 
-      {hasSuccess && taskStatus?.report && (
-        <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
-          <div className="mb-6">
-            <h3 className="text-lg font-bold text-blue-950">
-              Estudo de caso gerado nesta sessão
-            </h3>
-
-            <p className="text-sm text-zinc-500">
-              O relatório também foi salvo no histórico abaixo.
-            </p>
-          </div>
-
-          <div className="max-h-[600px] overflow-y-auto rounded-2xl bg-slate-50 p-5">
-            <pre className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">
-              {taskStatus.report}
-            </pre>
-          </div>
-        </section>
+      {hasSuccess && (
+        <p role="status" className="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-sm text-emerald-800">
+          Estudo de caso pronto e salvo no histórico abaixo. Revise o conteúdo antes de usar.
+        </p>
       )}
 
       <section className="space-y-4">
@@ -406,6 +401,7 @@ export function AIReportsPanel({ studentId }: Props) {
           key={editingReport.id}
           report={editingReport}
           studentId={studentId}
+          canUseAI={aiUsage ? !aiUsage.demo_mode : false}
           onClose={() => setEditingReport(null)}
         />
       )}

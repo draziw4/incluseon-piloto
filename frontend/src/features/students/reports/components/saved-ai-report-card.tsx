@@ -41,7 +41,7 @@ export function SavedAIReportCard({
           </h3>
 
           <p className="mt-1 text-sm text-zinc-500">
-            Modelo: {report.model_used || "Não informado"} · Versão {report.revision}
+            IA: {report.model_used || "Não informado"} · Versão {report.revision}
           </p>
         </div>
 
@@ -53,9 +53,14 @@ export function SavedAIReportCard({
       </div>
 
       <div className="max-h-72 overflow-y-auto rounded-2xl bg-slate-50 p-4">
-        <pre className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">
-          {report.content}
-        </pre>
+        <div className="space-y-4">
+          {report.sections.map((section, index) => (
+            <section key={index}>
+              <h4 className="text-sm font-bold text-blue-950">{section.title}</h4>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">{section.content}</p>
+            </section>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-col justify-between gap-3 md:flex-row md:items-center">

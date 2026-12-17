@@ -1,19 +1,17 @@
-import os
-import tempfile
 import unittest
 from datetime import datetime
-from pathlib import Path
 
 from pydantic import ValidationError
 
 from schemas.ai_report import AIReportResponse, AIReportUpdate
-from services.pdf.pdf_generator import generate_case_study_pdf, generate_case_study_pdf_bytes
+from services.ai.case_study_sections import join_sections, split_sections
+from services.pdf.pdf_generator import generate_case_study_pdf_bytes
 
 
 class AIReportTests(unittest.TestCase):
     def test_rejects_report_content_that_is_too_short(self):
         with self.assertRaises(ValidationError):
-            AIReportUpdate(content="Texto curto", expected_revision=1)
+            AIReportUpdate(sections=[{"title": "1. Síntese", "content": "Texto curto"}], expected_revision=1)
 
     def test_response_exposes_availability_without_internal_path(self):
         response = AIReportResponse(
@@ -34,23 +32,29 @@ class AIReportTests(unittest.TestCase):
         self.assertTrue(response["pdf_available"])
         self.assertNotIn("pdf_path", response)
 
-    def test_pdf_generation_accepts_special_characters(self):
-        previous_directory = Path.cwd()
+    def test_old_reports_are_split_into_sections(self):
+        content = "Introdução\n\n5.4.1 Identificação\nTexto A\n\n5.4.2 Contexto\n\nTexto B"
+        sections = split_sections(content)
+        self.assertEqual(
+            sections,
+            [
+                {"title": "Apresentação", "content": "Introdução"},
+                {"title": "5.4.1 Identificação", "content": "Texto A"},
+                {"title": "5.4.2 Contexto", "content": "Texto B"},
+            ],
+        )
+        self.assertEqual(split_sections("Sem títulos")[0]["title"], "Estudo de caso")
 
-        with tempfile.TemporaryDirectory() as directory:
-            try:
-                os.chdir(directory)
-                path = generate_case_study_pdf(
-                    student_name="João & Família",
-                    report_content=("Observação <importante> & comunicação. " * 10),
-                    task_id="special-characters"
-                )
-                pdf = Path(path)
+    def test_section_title_cannot_break_the_document(self):
+        with self.assertRaises(ValidationError):
+            AIReportUpdate(
+                sections=[{"title": "Título\ncom quebra", "content": "x" * 200}], expected_revision=1
+            )
 
-                self.assertTrue(pdf.is_file())
-                self.assertEqual(pdf.read_bytes()[:4], b"%PDF")
-            finally:
-                os.chdir(previous_directory)
+    def test_pdf_generation_accepts_special_characters_and_custom_sections(self):
+        sections = [{"title": "Seção <nova> & própria", "content": "Observação <importante>."}]
+        pdf = generate_case_study_pdf_bytes("João & Família", join_sections(sections), sections)
+        self.assertEqual(pdf[:4], b"%PDF")
 
     def test_pdf_can_be_regenerated_without_persistent_storage(self):
         pdf = generate_case_study_pdf_bytes(

@@ -38,6 +38,7 @@ class ApiIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 ("aee", UserRole.AEE),
                 ("outro_aee", UserRole.AEE),
                 ("apoio", UserRole.SUPPORT_PROFESSIONAL),
+                ("admin", UserRole.ADMIN),
             ):
                 user = User(
                     name=f"Teste {key}",
@@ -180,6 +181,148 @@ class ApiIntegrationTests(unittest.IsolatedAsyncioTestCase):
         content = reports.text
         self.assertIn("4. Barreiras do contexto escolar", content)
         self.assertIn("Interage com os colegas da turma: Sem apoio", content)
+
+    async def fill_instruments(self):
+        await self.create("aee", "family_interview", {"interests": "Música"})
+        await self.create("aee", "pedagogical_observation", {"interacts_with_peers": "sem_apoio"})
+
+    async def job(self):
+        from sqlalchemy import select
+
+        from database import AsyncSessionLocal
+        from models.models import CaseStudyJob
+
+        async with AsyncSessionLocal() as db:
+            return await db.scalar(select(CaseStudyJob).where(CaseStudyJob.student_id == self.student_id))
+
+    async def change_job(self, **values):
+        from sqlalchemy import update
+
+        from database import AsyncSessionLocal
+        from models.models import CaseStudyJob
+
+        async with AsyncSessionLocal() as db:
+            await db.execute(update(CaseStudyJob).where(CaseStudyJob.student_id == self.student_id).values(**values))
+            await db.commit()
+
+    @staticmethod
+    async def fake_ai(_prompt, _name, schema):
+        content = {key: f"Texto de {key} sobre [ESTUDANTE]. " * 5 for key in schema["required"]}
+        if "extra_sections" in content:
+            content["extra_sections"] = []
+        return {"content": content, "model": "teste", "prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
+
+    async def test_case_study_is_generated_once_and_edited_by_section(self):
+        from unittest.mock import AsyncMock, patch
+
+        from services.ai import jobs, report_service
+
+        aee = self.clients["aee"]
+        await self.fill_instruments()
+        url = f"/ai/student/{self.student_id}/case-study"
+        ai = AsyncMock(side_effect=self.fake_ai)
+        with patch.object(jobs, "dispatch_job", AsyncMock()), patch.object(report_service, "generate_json", ai):
+            with patch("routes.ai.dispatch_job", AsyncMock()):
+                first = (await aee.post(url)).json()["task_id"]
+                second = (await aee.post(url)).json()["task_id"]
+            self.assertEqual(first, second)
+            self.assertEqual((await aee.get(f"{url}/active")).json()["task_id"], first)
+            self.assertEqual((await aee.get(f"/tasks/{first}")).json()["status"], "PENDING")
+            self.assertEqual((await self.clients["outro_aee"].get(f"/tasks/{first}")).status_code, 403)
+            # O mesmo aviso entregue duas vezes gera um relatório só.
+            await jobs.process_job(first)
+            await jobs.process_job(first)
+        self.assertEqual(ai.await_count, 1)
+        self.assertEqual((await aee.get(f"/tasks/{first}")).json()["status"], "SUCCESS")
+        self.assertIsNone((await aee.get(f"{url}/active")).json()["task_id"])
+
+        reports = (await aee.get(f"/ai-reports/student/{self.student_id}")).json()
+        self.assertEqual(len(reports), 1)
+        report = reports[0]
+        self.assertEqual(len(report["sections"]), 7)
+        self.assertIn("Aluno Fictício", report["sections"][0]["content"])
+        notices = (await aee.get("/notifications")).text
+        self.assertIn("Estudo de caso pronto para revisão", notices)
+
+        sections = [*report["sections"][1:], {"title": "8. Seção nova", "content": "Acrescentada pela equipe."}]
+        payload = {"sections": sections, "expected_revision": 1}
+        edited = await aee.patch(f"/ai-reports/{report['id']}", json=payload)
+        self.assertEqual(edited.status_code, 200, edited.text)
+        self.assertEqual(edited.json()["sections"], sections)
+        self.assertEqual(edited.json()["revision"], 2)
+        self.assertEqual((await aee.patch(f"/ai-reports/{report['id']}", json=payload)).status_code, 409)
+        pdf = await aee.get(f"/ai-reports/{report['id']}/download")
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+
+        rewrite = f"/ai/reports/{report['id']}/rewrite-section"
+        body = {"title": "8. Seção nova", "content": "Texto", "instruction": "Mais curto"}
+        with patch.object(report_service, "generate_json", ai):
+            response = await aee.post(rewrite, json=body)
+            denied = await self.clients["outro_aee"].post(rewrite, json=body)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("Aluno Fictício", response.json()["content"])
+        self.assertEqual(denied.status_code, 403)
+        unchanged = (await aee.get(f"/ai-reports/student/{self.student_id}")).json()[0]
+        self.assertEqual(unchanged["revision"], 2)
+
+    async def test_lost_or_interrupted_jobs_recover(self):
+        from datetime import datetime, timedelta
+        from unittest.mock import AsyncMock, patch
+
+        from services.ai import jobs, report_service
+
+        aee = self.clients["aee"]
+        await self.fill_instruments()
+        with patch("routes.ai.dispatch_job", AsyncMock()):
+            job_id = (await aee.post(f"/ai/student/{self.student_id}/case-study")).json()["task_id"]
+
+        dispatch = AsyncMock()
+        with patch.object(jobs, "dispatch_job", dispatch):
+            await aee.get(f"/tasks/{job_id}")
+            dispatch.assert_not_awaited()
+            await self.change_job(updated_at=datetime.utcnow() - timedelta(minutes=1))
+            await aee.get(f"/tasks/{job_id}")
+            await aee.get(f"/tasks/{job_id}")
+            dispatch.assert_awaited_once_with(job_id)
+
+            # Worker caiu na última tentativa: o pedido falha e libera um novo.
+            await self.change_job(status="running", attempts=3, updated_at=datetime.utcnow() - timedelta(minutes=10))
+            self.assertEqual((await aee.get(f"/tasks/{job_id}")).json()["status"], "FAILURE")
+
+        await self.change_job(status="running", attempts=1, updated_at=datetime.utcnow())
+        with patch.object(report_service, "generate_json", AsyncMock(side_effect=self.fake_ai)) as ai:
+            await jobs.process_job(job_id)  # outro processo ainda está trabalhando
+            ai.assert_not_awaited()
+            await self.change_job(updated_at=datetime.utcnow() - timedelta(minutes=10))
+            await jobs.process_job(job_id)
+        self.assertEqual((await self.job()).status, "done")
+
+    async def test_provider_failure_is_explained(self):
+        from unittest.mock import AsyncMock, patch
+
+        from services.ai import jobs, report_service
+        from services.ai.providers.openai_provider import AIProviderError
+
+        await self.fill_instruments()
+        with patch("routes.ai.dispatch_job", AsyncMock()):
+            job_id = (await self.clients["aee"].post(f"/ai/student/{self.student_id}/case-study")).json()["task_id"]
+        with patch.object(report_service, "generate_json", AsyncMock(side_effect=AIProviderError("Sem saldo"))):
+            await jobs.process_job(job_id)
+        status = (await self.clients["aee"].get(f"/tasks/{job_id}")).json()
+        self.assertEqual((status["status"], status["error"]), ("FAILURE", "Sem saldo"))
+
+    async def test_only_admin_changes_the_case_study_model(self):
+        url = "/ai/case-study-template"
+        default = (await self.clients["aee"].get(url)).json()
+        self.assertEqual(len(default["sections"]), 7)
+        payload = {"sections": [{"title": "1. Quem é", "guidance": "Breve", "example": ""}], "allow_extra_sections": False}
+        self.assertEqual((await self.clients["aee"].put(url, json=payload)).status_code, 403)
+        self.assertEqual((await self.clients["apoio"].get(url)).status_code, 403)
+        saved = await self.clients["admin"].put(url, json=payload)
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.assertEqual((await self.clients["aee"].get(url)).json()["sections"], payload["sections"])
+        restored = await self.clients["admin"].delete(url)
+        self.assertEqual(restored.json()["sections"], default["sections"])
 
 
 if __name__ == "__main__":
