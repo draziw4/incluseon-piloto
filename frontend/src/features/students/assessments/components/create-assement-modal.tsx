@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { useFieldArray, useForm, useWatch, type Control } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { AlertCircle, ClipboardList } from "lucide-react"
+import { AlertCircle, ClipboardList, Info, Plus, Trash2 } from "lucide-react"
 
 import { api } from "@/api/client"
 import { getApiErrorMessage } from "@/routes/utils/get-api-error-message"
 
 import type { Assessment } from "../types/assessment"
 import {
+  buildPlanPrefill,
+  caseStudyTypes,
   getInstrumentDefinition,
   instrumentDefinitions,
-  instrumentTypes,
+  sanitizeAnswers,
+  shouldShowField,
+  type CreatableType,
   type InstrumentAnswer,
   type InstrumentField,
   type InstrumentType,
@@ -28,6 +32,10 @@ type Props = {
   open: boolean
   onClose: () => void
   assessment?: Assessment | null
+  /** Modelos que podem ser criados a partir desta tela. */
+  types?: readonly CreatableType[]
+  /** Registros do aluno, usados para pré-preencher o PAEE. */
+  records?: Assessment[]
 }
 
 const emptyForm: CreateAssessmentFormData = {
@@ -36,7 +44,14 @@ const emptyForm: CreateAssessmentFormData = {
   assessment_data: {},
 }
 
-export function CreateAssessmentModal({ studentId, open, onClose, assessment }: Props) {
+export function CreateAssessmentModal({
+  studentId,
+  open,
+  onClose,
+  assessment,
+  types = caseStudyTypes,
+  records = [],
+}: Props) {
   const mutation = useCreateAssessment(studentId)
   const queryClient = useQueryClient()
   const [actionError, setActionError] = useState<string | null>(null)
@@ -53,7 +68,7 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
     reset,
     setValue,
     control,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<CreateAssessmentFormData, unknown, CreateAssessmentData>({
     resolver: zodResolver(createAssessmentSchema),
     defaultValues: emptyForm,
@@ -62,6 +77,7 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
   const selectedType = useWatch({ control, name: "assessment_type" })
   const answers = useWatch({ control, name: "assessment_data" }) ?? {}
   const definition = getInstrumentDefinition(selectedType)
+  const [prefilled, setPrefilled] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -80,22 +96,20 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
 
   function handleTypeChange(nextType: InstrumentType) {
     setValue("assessment_type", nextType, { shouldValidate: true })
-    setValue("assessment_data", {})
-    setValue("title", instrumentDefinitions[nextType].defaultTitle, { shouldValidate: true })
+    const prefill = nextType ? buildPlanPrefill(nextType, records) : {}
+    setPrefilled(Object.keys(prefill).length > 0)
+    setValue("assessment_data", prefill)
+    setValue("title", nextType ? instrumentDefinitions[nextType].defaultTitle : "", { shouldValidate: Boolean(nextType) })
   }
 
   async function onSubmit(data: CreateAssessmentData) {
     try {
       setActionError(null)
 
-      const activeDefinition = getInstrumentDefinition(data.assessment_type)
-      const sanitizedAnswers = Object.fromEntries(
-        (activeDefinition?.sections.flatMap((section) => section.fields) ?? [])
-          .filter((field) => shouldShowField(field, data.assessment_data))
-          .map((field) => [field.name, data.assessment_data[field.name]])
-          .filter(([, answer]) => Array.isArray(answer) ? answer.length > 0 : typeof answer === "string" && answer.trim().length > 0),
-      )
-      const payload = { ...data, assessment_data: sanitizedAnswers }
+      const payload = {
+        ...data,
+        assessment_data: sanitizeAnswers(instrumentDefinitions[data.assessment_type], data.assessment_data),
+      }
 
       if (assessment) await updateMutation.mutateAsync(payload)
       else await mutation.mutateAsync({ studentId, data: payload })
@@ -105,6 +119,11 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
     } catch (error) {
       setActionError(getApiErrorMessage(error))
     }
+  }
+
+  function handleClose() {
+    if (isDirty && !window.confirm("Fechar sem salvar? As respostas não salvas serão perdidas.")) return
+    onClose()
   }
 
   if (!open) return null
@@ -117,14 +136,14 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
         <div className="sticky top-0 z-10 flex items-start justify-between border-b border-blue-100 bg-white px-6 py-5">
           <div>
             <h2 className="text-2xl font-bold text-blue-950">
-              {assessment ? "Editar instrumental" : "Novo instrumental"}
+              {assessment ? "Editar registro" : "Novo registro"}
             </h2>
             <p className="mt-1 text-sm text-zinc-500">
               Selecione o tipo para exibir somente o formulário correspondente.
             </p>
           </div>
 
-          <button type="button" onClick={onClose} className="rounded-xl px-3 py-2 text-sm text-zinc-500 hover:bg-zinc-100">
+          <button type="button" onClick={handleClose} className="rounded-xl px-3 py-2 text-sm text-zinc-500 hover:bg-zinc-100">
             Fechar
           </button>
         </div>
@@ -139,7 +158,7 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
 
           <section className="rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
             <label className="mb-2 block text-sm font-semibold text-blue-950" htmlFor="instrument-type">
-              Instrumental
+              Modelo
             </label>
             <select
               id="instrument-type"
@@ -149,12 +168,18 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
               className="w-full rounded-xl border border-blue-200 bg-white px-4 py-3 outline-none focus:border-blue-500 disabled:bg-zinc-100"
             >
               <option value="">Selecione</option>
-              {instrumentTypes.map((type) => (
+              {(assessment ? [assessment.assessment_type as InstrumentType] : types).map((type) => (
                 <option key={type} value={type}>{instrumentDefinitions[type].label}</option>
               ))}
             </select>
             {errors.assessment_type && <p className="mt-1 text-sm text-red-500">{errors.assessment_type.message}</p>}
             {definition && <p className="mt-2 text-sm text-blue-800">{definition.description}</p>}
+            {prefilled && !assessment && (
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-white p-3 text-sm text-blue-800">
+                <Info size={16} className="mt-0.5 shrink-0" />
+                Barreiras e apoios foram trazidos da análise mais recente do Estudo de Caso. Revise antes de salvar.
+              </p>
+            )}
           </section>
 
           {definition && (
@@ -184,21 +209,22 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {section.fields.map((field) =>
                       shouldShowField(field, answers) ? (
-                        <InstrumentInput key={field.name} field={field} register={register} />
+                        <InstrumentInput key={`${selectedType}-${field.name}`} field={field} register={register} control={control} />
                       ) : null,
                     )}
                   </div>
                 </section>
               ))}
-
-              {errors.assessment_data && (
-                <p className="text-sm text-red-500">Preencha ao menos uma resposta do instrumental.</p>
-              )}
             </>
           )}
 
-          <div className="sticky bottom-0 flex justify-end gap-3 border-t border-blue-100 bg-white py-4">
-            <button type="button" onClick={onClose} className="rounded-xl border border-zinc-200 px-5 py-3 text-sm font-medium text-zinc-600 hover:bg-zinc-50">
+          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-blue-100 bg-white py-4">
+            {definition && Object.keys(errors).length > 0 && (
+              <p role="alert" className="mr-auto text-sm text-red-600">
+                {errors.title ? "Revise o título do registro." : "Preencha ao menos uma resposta para salvar."}
+              </p>
+            )}
+            <button type="button" onClick={handleClose} className="rounded-xl border border-zinc-200 px-5 py-3 text-sm font-medium text-zinc-600 hover:bg-zinc-50">
               Cancelar
             </button>
             <button
@@ -206,7 +232,7 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
               disabled={!definition || isSaving}
               className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? "Salvando..." : "Salvar instrumental"}
+              {isSaving ? "Salvando..." : "Salvar"}
             </button>
           </div>
         </form>
@@ -215,31 +241,48 @@ export function CreateAssessmentModal({ studentId, open, onClose, assessment }: 
   )
 }
 
-function shouldShowField(field: InstrumentField, answers: Record<string, InstrumentAnswer>) {
-  if (!field.showWhen) return true
-
-  const currentValue = answers[field.showWhen.field]
-  if (field.showWhen.equals) return currentValue === field.showWhen.equals
-  if (field.showWhen.includes) return Array.isArray(currentValue) && currentValue.includes(field.showWhen.includes)
-  return true
-}
-
 type InstrumentInputProps = {
   field: InstrumentField
   register: ReturnType<typeof useForm<CreateAssessmentFormData>>["register"]
+  control: Control<CreateAssessmentFormData, unknown, CreateAssessmentData>
 }
 
-function InstrumentInput({ field, register }: InstrumentInputProps) {
+function InstrumentInput({ field, register, control }: InstrumentInputProps) {
   const fieldName = `assessment_data.${field.name}` as const
-  const fullWidth = field.type === "textarea" || field.type === "checkbox-group"
+  const fieldId = `instrument-${field.name}`
+
+  if (field.type === "rows") return <InstrumentRows field={field} register={register} control={control} />
+
+  // Grupos de opções usam fieldset/legend para que o leitor de tela anuncie a pergunta.
+  if (field.type === "radio" || field.type === "checkbox-group") {
+    const inputType = field.type === "radio" ? "radio" : "checkbox"
+    return (
+      <fieldset className="md:col-span-2">
+        <legend className="mb-1 text-sm font-medium text-zinc-700">{field.label}</legend>
+        <div className="flex flex-wrap gap-2">
+          {field.options?.map((option) => (
+            <label
+              key={option.value}
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-blue-100 px-3 py-2 text-sm text-zinc-700 hover:bg-blue-50 has-checked:border-blue-500 has-checked:bg-blue-50 has-checked:text-blue-900 has-focus-visible:ring-2 has-focus-visible:ring-blue-500"
+            >
+              <input type={inputType} value={option.value} {...register(fieldName)} className="h-4 w-4 accent-blue-600" />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        {field.helpText && <p className="mt-1 text-xs text-zinc-500">{field.helpText}</p>}
+      </fieldset>
+    )
+  }
 
   return (
-    <div className={fullWidth ? "md:col-span-2" : undefined}>
-      <label className="mb-1 block text-sm font-medium text-zinc-700">{field.label}</label>
+    <div className={field.type === "textarea" ? "md:col-span-2" : undefined}>
+      <label htmlFor={fieldId} className="mb-1 block text-sm font-medium text-zinc-700">{field.label}</label>
 
       {field.type === "textarea" && (
         <textarea
           {...register(fieldName)}
+          id={fieldId}
           className="min-h-28 w-full rounded-xl border border-blue-100 px-4 py-3 outline-none focus:border-blue-500"
           placeholder={field.placeholder}
         />
@@ -248,6 +291,7 @@ function InstrumentInput({ field, register }: InstrumentInputProps) {
       {["text", "date", "number"].includes(field.type) && (
         <input
           {...register(fieldName)}
+          id={fieldId}
           type={field.type}
           min={field.type === "number" ? 0 : undefined}
           className="w-full rounded-xl border border-blue-100 px-4 py-3 outline-none focus:border-blue-500"
@@ -256,24 +300,70 @@ function InstrumentInput({ field, register }: InstrumentInputProps) {
       )}
 
       {field.type === "select" && (
-        <select {...register(fieldName)} className="w-full rounded-xl border border-blue-100 px-4 py-3 outline-none focus:border-blue-500">
+        <select {...register(fieldName)} id={fieldId} className="w-full rounded-xl border border-blue-100 px-4 py-3 outline-none focus:border-blue-500">
           <option value="">Selecione</option>
           {field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       )}
 
-      {field.type === "checkbox-group" && (
-        <div className="grid grid-cols-1 gap-2 rounded-xl border border-blue-100 p-4 sm:grid-cols-2">
-          {field.options?.map((option) => (
-            <label key={option.value} className="flex items-center gap-2 text-sm text-zinc-700">
-              <input type="checkbox" value={option.value} {...register(fieldName)} className="h-4 w-4 rounded border-blue-200 text-blue-600" />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      )}
-
       {field.helpText && <p className="mt-1 text-xs text-zinc-500">{field.helpText}</p>}
     </div>
+  )
+}
+
+function InstrumentRows({ field, register, control }: InstrumentInputProps) {
+  const name = `assessment_data.${field.name}` as const
+  const { fields: rows, append, remove } = useFieldArray({ control, name: name as never })
+  const columns = field.columns ?? []
+
+  return (
+    <fieldset className="space-y-3 md:col-span-2">
+      <legend className="mb-1 text-sm font-medium text-zinc-700">{field.label}</legend>
+
+      {rows.map((row, index) => (
+        <div key={row.id} className="rounded-xl border border-blue-100 bg-slate-50 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-sm font-semibold text-blue-950">Item {index + 1}</span>
+            <button
+              type="button"
+              onClick={() => remove(index)}
+              aria-label={`Remover item ${index + 1} de ${field.label}`}
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-red-600 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {columns.map((column) => {
+              const cellName = `${name}.${index}.${column.name}` as `assessment_data.${string}`
+              const cellId = `instrument-${field.name}-${index}-${column.name}`
+              return (
+                <div key={column.name} className={column.type === "select" ? "md:col-span-2" : undefined}>
+                  <label htmlFor={cellId} className="mb-1 block text-sm text-zinc-600">{column.label}</label>
+                  {column.type === "select" ? (
+                    <select {...register(cellName)} id={cellId} className="w-full rounded-xl border border-blue-100 bg-white px-4 py-3 outline-none focus:border-blue-500">
+                      <option value="">Selecione</option>
+                      {column.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </select>
+                  ) : (
+                    <textarea {...register(cellName)} id={cellId} className="min-h-24 w-full rounded-xl border border-blue-100 bg-white px-4 py-3 outline-none focus:border-blue-500" />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+
+      <button
+        type="button"
+        onClick={() => append(Object.fromEntries(columns.map((column) => [column.name, ""])) as never)}
+        className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-blue-300 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+      >
+        <Plus size={16} />
+        {field.addLabel ?? "Adicionar item"}
+      </button>
+      {field.helpText && <p className="text-xs text-zinc-500">{field.helpText}</p>}
+    </fieldset>
   )
 }

@@ -1,8 +1,8 @@
 from services.assessment_instruments import (
+    CASE_STUDY_SOURCES,
     INSTRUMENT_TYPE_LABELS,
-    REQUIRED_INSTRUMENT_TYPES,
     format_instrument,
-    latest_instruments_by_type,
+    select_case_study_sources,
 )
 from schemas.student import calculate_age
 
@@ -17,6 +17,18 @@ SCHOOL_PLACEHOLDER = "[ESCOLA]"
 DATA_OPEN_TAG = "<dados_do_caso>"
 DATA_CLOSE_TAG = "</dados_do_caso>"
 MAX_PROMPT_DATA_CHARS = 60_000
+
+# Seções do estudo de caso, na ordem das quatro etapas do Caderno Pedagógico 3
+# da PNEEI. O gerador de PDF usa estes títulos para formatar os cabeçalhos.
+CASE_STUDY_SECTIONS = (
+    "1. Identificação do estudante e participantes",
+    "2. Demandas individuais e escuta da família",
+    "3. Observação pedagógica no cotidiano escolar",
+    "4. Barreiras do contexto escolar",
+    "5. Potencialidades e demandas de apoio",
+    "6. Estratégias e recursos de acessibilidade",
+    "7. Encaminhamentos para o PAEE e o PEI",
+)
 NAME_PARTICLES = frozenset({"dos", "das", "del", "der", "von", "van"})
 
 
@@ -98,11 +110,9 @@ def format_assessments(assessments, include_professional_name: bool = True):
     if not assessments:
         return "Nenhuma avaliação ou entrevista encontrada."
 
-    latest = latest_instruments_by_type(assessments)
     return "\n\n".join(
-        format_instrument(latest[instrument_type], include_professional_name=include_professional_name)
-        for instrument_type in REQUIRED_INSTRUMENT_TYPES
-        if instrument_type in latest
+        format_instrument(assessment, include_professional_name=include_professional_name)
+        for assessment in assessments
     )
 
 
@@ -160,13 +170,15 @@ def build_case_study_prompt(
     appointments,
     analytics,
 ):
-    latest = latest_instruments_by_type(assessments)
-    instruments = format_assessments(latest.values(), include_professional_name=False)
+    selected = select_case_study_sources(assessments)
+    instruments = format_assessments(selected, include_professional_name=False)
+    available = [assessment.assessment_type for assessment in selected]
     sources = "\n".join(
-        f"- {INSTRUMENT_TYPE_LABELS[instrument_type]}: "
-        f"{'disponível' if instrument_type in latest else 'não preenchido'}"
-        for instrument_type in REQUIRED_INSTRUMENT_TYPES
+        f"- {INSTRUMENT_TYPE_LABELS[current]}: "
+        f"{available.count(current) + available.count(legacy) or 'nenhum'} registro(s)"
+        for current, legacy in CASE_STUDY_SOURCES.items()
     )
+    s1, s2, s3, s4, s5, s6, s7 = CASE_STUDY_SECTIONS
 
     case_data = neutralize_untrusted(pseudonymize(f"""IDENTIFICAÇÃO CADASTRAL DISPONÍVEL
 Nome: {STUDENT_PLACEHOLDER}
@@ -175,14 +187,13 @@ Escola: {SCHOOL_PLACEHOLDER if student.school_name else "Não informado"}
 Ano/série: {getattr(student, "school_grade", None) or "Não informado"}
 Turma: {getattr(student, "class_group", None) or "Não informado"}
 Responsável: {GUARDIAN_PLACEHOLDER if student.guardian_name else "Não informado"}
-Diagnóstico informado no cadastro (dado complementar): {student.diagnosis or "Não informado"}
 Potencialidades registradas no cadastro: {getattr(student, "strengths", None) or "Não informado"}
 Dificuldades registradas no cadastro: {getattr(student, "difficulties", None) or "Não informado"}
 Comunicação registrada no cadastro: {student.communication_notes or "Não informado"}
 Aspectos sensoriais registrados no cadastro: {student.sensory_notes or "Não informado"}
 Observações gerais do cadastro: {student.general_observations or "Não informado"}
 
-CONTROLE DAS FONTES OBRIGATÓRIAS
+CONTROLE DAS FONTES
 {sources}
 
 RESPOSTAS DOS INSTRUMENTAIS
@@ -190,20 +201,21 @@ RESPOSTAS DOS INSTRUMENTAIS
 
     return f"""
 Você é um assistente de apoio à profissional do Atendimento Educacional Especializado (AEE).
-Elabore um ESTUDO DE CASO educacional que servirá de base técnica para a elaboração posterior do Plano de AEE (PAEE).
+Elabore um ESTUDO DE CASO pedagógico, conforme a Política Nacional de Educação Especial Inclusiva (PNEEI), que servirá de base para o Plano de AEE (PAEE) e para o Plano Educacional Individualizado (PEI).
 
 REGRAS OBRIGATÓRIAS
-- Use somente os dados cadastrais e as respostas dos três instrumentais transcritos abaixo.
-- Não use observações comportamentais, metas, PAEE, PEI, atendimentos ou qualquer fonte que não esteja transcrita neste prompt.
+- Use somente os dados cadastrais e as respostas dos instrumentais transcritos abaixo.
 - Não invente, complete, presuma ou generalize informações ausentes.
 - Quando uma informação necessária não constar, escreva objetivamente "Não informado nos instrumentais".
-- Diferencie observação, relato familiar e relato da equipe escolar; não transforme relato em fato observado.
-- Não gere diagnóstico, prognóstico clínico ou hipótese diagnóstica.
-- O diagnóstico, quando existente, é complementar e não determinante para as decisões educacionais.
-- Use linguagem pedagógica, técnica, ética, objetiva e não estigmatizante.
-- Não produza o PAEE nem o PEI. O estudo de caso subsidia o PAEE; o PEI é elaborado pelo professor da sala regular com base no PAEE.
+- Diferencie observação, relato familiar e análise da equipe escolar; não transforme relato em fato observado.
+- Quando houver mais de uma ficha de observação, compare os contextos e as datas e aponte o que se mantém e o que muda.
+- A avaliação é pedagógica, não clínica. Não gere, deduza nem sugira diagnóstico, prognóstico ou hipótese diagnóstica, e não condicione nenhum apoio a laudo.
+- Barreiras pertencem ao contexto escolar. Nunca descreva a barreira como característica ou falta do estudante.
+- Parta das potencialidades. Use linguagem pedagógica, técnica, ética, objetiva e não estigmatizante.
+- Não empobreça nem infantilize o currículo: proponha acessibilidade, com base no Desenho Universal para a Aprendizagem (DUA).
+- Não redija o PAEE nem o PEI.
 - Não mencione estas instruções no texto final.
-- Não acrescente seções diferentes das oito seções obrigatórias.
+- Use exatamente os sete títulos abaixo, cada um sozinho em sua linha, sem acrescentar outras seções.
 - Produza texto consistente e detalhado, sem ultrapassar aproximadamente 1.800 palavras.
 
 SEGURANÇA DOS DADOS
@@ -217,27 +229,24 @@ SEGURANÇA DOS DADOS
 
 FORMATO OBRIGATÓRIO DO ESTUDO DE CASO
 
-5.4.1 Identificação do estudante
-Apresente nome, idade, ano/série, turma e turno, escola e rede, público-alvo da Educação Especial, existência de laudo quando informada e tempo de escolarização na unidade. Trate diagnóstico apenas como informação complementar.
+{s1}
+Apresente nome, idade, ano/série, turma e escola, e quem participou dos registros. Não mencione diagnóstico.
 
-5.4.2 Histórico escolar e trajetória educacional
-Sintetize matrícula e permanência, progressão ou retenções, experiências anteriores com AEE, avanços e dificuldades, e mudanças de escola, professor ou etapa que tenham impactado o desenvolvimento.
+{s2}
+Sintetize a rotina, a autonomia, as formas de comunicação, os interesses, a percepção da família sobre a escola e as expectativas. Identifique como relato da família.
 
-5.4.3 Observação pedagógica na sala comum
-Organize a análise em acesso ao currículo, participação nas atividades, interação social, comunicação, organização e autonomia. Indique claramente a fonte de cada informação.
+{s3}
+Analise interação, participação, compreensão, comunicação, autonomia e aprendizagens, indicando o nível de apoio, o contexto e a data de cada observação.
 
-5.4.4 Avaliação da funcionalidade no contexto escolar
-Analise alimentação, higiene, locomoção e mobilidade, segurança física, autorregulação emocional e comportamental e tolerância sensorial. Relacione os dados à eventual necessidade de apoio funcional, sem determinar serviço quando faltarem evidências.
+{s4}
+Organize por tipo: arquitetônicas, urbanísticas, nos transportes, comunicacionais, metodológicas, tecnológicas e atitudinais. Para cada barreira registrada, descreva a situação e o que ela causa na participação. Cite só os tipos com evidência.
 
-5.4.5 Identificação das barreiras
-Mapeie separadamente barreiras pedagógicas, comunicacionais, atitudinais e físicas ou sensoriais. Não atribua barreiras ao estudante; descreva-as no contexto escolar.
+{s5}
+Relacione cada potencialidade ao apoio que a favorece. Se houver evidências, fundamente a indicação de profissional de apoio escolar, intérprete de Libras, guia-intérprete ou outro serviço; se faltarem, diga o que precisa ser observado.
 
-5.4.6 Potencialidades e interesses do estudante
-Registre interesses, habilidades preservadas, fatores de engajamento, respostas positivas a estímulos e mediações eficazes.
+{s6}
+Para cada barreira ou demanda, apresente a ação, o serviço ou o apoio. Separe o que já foi registrado pela equipe do que é sugestão para análise da equipe.
 
-5.4.7 Estratégias já utilizadas e seus resultados
-Registre adaptações, recursos, estratégias que funcionaram, estratégias sem resultado e ajustes testados. Não apresente como aplicada uma estratégia apenas recomendada.
-
-5.4.8 Parecer pedagógico conclusivo
-Produza uma síntese técnica com principais barreiras, necessidades educacionais específicas, indicação fundamentada ou insuficiência de dados para indicar AEE e serviços de apoio, além de recomendações pedagógicas iniciais. Finalize declarando que o parecer subsidia a elaboração do PAEE e que o PEI da sala regular deve ser elaborado posteriormente com base no PAEE.
+{s7}
+Indique os pontos que o PAEE deve detalhar e os que o PEI deve considerar, além da articulação com a família e a rede intersetorial. Finalize declarando que o estudo de caso subsidia o PAEE, elaborado pelo professor do AEE, e o PEI, elaborado pelo professor da sala comum em articulação com o AEE, e que deve ser atualizado continuamente.
 """

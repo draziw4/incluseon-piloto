@@ -51,7 +51,7 @@ const toolNames: Record<string, string> = {
   avaliacoes: "Avaliações",
   timeline: "Timeline",
   relatorios: "Relatórios de evolução",
-  metas: "PAEE e metas",
+  metas: "PAEE, PEI e metas",
   ia: "Estudos de caso com IA",
   analises: "Métricas e análise",
   feedback: "Feedback do piloto",

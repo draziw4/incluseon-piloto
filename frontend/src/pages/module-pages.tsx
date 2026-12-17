@@ -14,15 +14,15 @@ export function BehaviorRecordsPage() {
 }
 
 export function AssessmentsPage() {
-  return <ResourceHubPage title="Avaliações" eyebrow="Instrumentos e acompanhamento" description="Acesse avaliações cognitivas, pedagógicas e funcionais organizadas por aluno." icon={Brain} tab="assessments" actionLabel="Ver avaliações" emptyHint="Escolha um aluno para consultar ou preencher avaliações." />
+  return <ResourceHubPage title="Avaliações" eyebrow="Instrumentos e acompanhamento" description="Registre fichas de observação pedagógica e a análise das barreiras, potencialidades e apoios de cada aluno." icon={Brain} tab="assessments" actionLabel="Ver avaliações" emptyHint="Escolha um aluno para consultar ou preencher avaliações." />
 }
 
 export function InterviewsPage() {
-  return <ResourceHubPage title="Entrevistas" eyebrow="Escuta e contexto" description="As entrevistas com responsáveis, estudantes e equipe escolar fazem parte do histórico de avaliações do aluno." icon={ClipboardList} tab="assessments" actionLabel="Ver entrevistas" emptyHint="Escolha um aluno para acessar suas entrevistas e avaliações." />
+  return <ResourceHubPage title="Entrevistas" eyebrow="Escuta e contexto" description="A entrevista com a família é a primeira fonte do estudo de caso e fica no histórico do aluno." icon={ClipboardList} tab="assessments" actionLabel="Ver entrevistas" emptyHint="Escolha um aluno para acessar suas entrevistas e avaliações." />
 }
 
 export function GoalsPage() {
-  return <ResourceHubPage title="PAEE e Metas" eyebrow="Plano de Atendimento Educacional Especializado" description="Elabore o PAEE com base no estudo de caso. Depois, o professor da sala regular poderá usar o PAEE como referência para produzir o PEI." icon={Target} tab="goals" actionLabel="Abrir PAEE" emptyHint="Escolha o aluno para acompanhar o Plano de AEE." />
+  return <ResourceHubPage title="PAEE, PEI e Metas" eyebrow="Plano de Atendimento Educacional Especializado" description="Elabore o PAEE e o PEI com base no estudo de caso e acompanhe as metas de cada aluno." icon={Target} tab="goals" actionLabel="Abrir PAEE" emptyHint="Escolha o aluno para acompanhar o Plano de AEE." />
 }
 
 export function CaseStudiesPage() {

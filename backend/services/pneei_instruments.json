@@ -1,0 +1,1742 @@
+[
+  {
+    "type": "family_interview",
+    "group": "case_study",
+    "label": "Entrevista com a família e/ou responsáveis",
+    "defaultTitle": "Entrevista com a família",
+    "description": "Conversa de escuta, acolhimento e diálogo, sem caráter avaliativo ou de julgamento da família. Subsidia o Estudo de Caso, o PAEE e o PEI.",
+    "sections": [
+      {
+        "title": "Identificação",
+        "fields": [
+          {
+            "name": "interview_date",
+            "label": "Data da entrevista",
+            "type": "date"
+          },
+          {
+            "name": "interviewee_name",
+            "label": "Familiar ou responsável entrevistado",
+            "type": "text"
+          },
+          {
+            "name": "relationship",
+            "label": "Vínculo com o estudante",
+            "type": "text"
+          },
+          {
+            "name": "participating_professionals",
+            "label": "Profissionais participantes",
+            "type": "text"
+          },
+          {
+            "name": "interview_place",
+            "label": "Local da entrevista",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Cotidiano do estudante",
+        "fields": [
+          {
+            "name": "daily_routine",
+            "label": "Como é a rotina do estudante em casa e em outros espaços que frequenta?",
+            "type": "textarea"
+          },
+          {
+            "name": "autonomous_activities",
+            "label": "Quais atividades realiza com maior autonomia?",
+            "type": "textarea"
+          },
+          {
+            "name": "supported_activities",
+            "label": "Em quais atividades costuma precisar de apoio? Que tipo de apoio é oferecido?",
+            "type": "textarea"
+          },
+          {
+            "name": "care_aspects",
+            "label": "O que a escola precisa conhecer sobre alimentação, sono, locomoção, higiene, saúde ou segurança?",
+            "type": "textarea",
+            "helpText": "Registre só o que a família quiser compartilhar e que seja necessário para a escola. Laudo ou diagnóstico não são exigidos."
+          }
+        ]
+      },
+      {
+        "title": "Comunicação, interação e interesses",
+        "fields": [
+          {
+            "name": "home_communication",
+            "label": "Como o estudante costuma se comunicar em casa?",
+            "type": "textarea"
+          },
+          {
+            "name": "communication_forms",
+            "label": "Formas de comunicação mais frequentes",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "fala_oral",
+                "label": "Fala oral"
+              },
+              {
+                "value": "gestos",
+                "label": "Gestos"
+              },
+              {
+                "value": "expressoes_faciais",
+                "label": "Expressões faciais"
+              },
+              {
+                "value": "apontar",
+                "label": "Apontar objetos ou imagens"
+              },
+              {
+                "value": "libras",
+                "label": "Libras"
+              },
+              {
+                "value": "caa",
+                "label": "Comunicação Aumentativa e Alternativa (CAA)"
+              },
+              {
+                "value": "escrita",
+                "label": "Escrita"
+              },
+              {
+                "value": "outros",
+                "label": "Outros"
+              }
+            ]
+          },
+          {
+            "name": "communication_forms_other",
+            "label": "Outras formas de comunicação",
+            "type": "text",
+            "showWhen": {
+              "field": "communication_forms",
+              "includes": "outros"
+            }
+          },
+          {
+            "name": "expression_of_needs",
+            "label": "Como expressa preferências, desconfortos, sentimentos ou necessidades?",
+            "type": "textarea"
+          },
+          {
+            "name": "interests",
+            "label": "Quais são seus principais interesses, brincadeiras, assuntos, objetos ou atividades preferidas?",
+            "type": "textarea"
+          },
+          {
+            "name": "social_interaction",
+            "label": "Como costuma interagir com familiares, colegas, vizinhos ou outras pessoas?",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Trajetória e participação na escola",
+        "fields": [
+          {
+            "name": "family_view_of_school",
+            "label": "Como a família percebe a experiência escolar do estudante?",
+            "type": "textarea"
+          },
+          {
+            "name": "better_participation",
+            "label": "Em quais situações o estudante participa melhor das atividades escolares?",
+            "type": "textarea"
+          },
+          {
+            "name": "perceived_barriers",
+            "label": "Quais dificuldades ou barreiras a família percebe na escola?",
+            "type": "textarea"
+          },
+          {
+            "name": "previous_strategies",
+            "label": "Quais estratégias da família ou de escolas anteriores favoreceram a participação e a aprendizagem?",
+            "type": "textarea"
+          },
+          {
+            "name": "feelings_about_school",
+            "label": "Como o estudante demonstra o que sente em relação à escola?",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Potencialidades, apoios e recursos",
+        "fields": [
+          {
+            "name": "strengths",
+            "label": "Quais capacidades, habilidades ou potencialidades a família identifica?",
+            "type": "textarea"
+          },
+          {
+            "name": "home_resources",
+            "label": "Quais recursos, adaptações ou apoios já utiliza em casa ou em outros espaços?",
+            "type": "textarea"
+          },
+          {
+            "name": "accessibility_resources",
+            "label": "Utiliza Tecnologia Assistiva, CAA, Libras, Braille, leitor de tela, material adaptado ou outro recurso?",
+            "type": "textarea"
+          },
+          {
+            "name": "external_services",
+            "label": "Há algum acompanhamento ou serviço externo que a família queira compartilhar com a escola?",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Expectativas e parceria com a escola",
+        "fields": [
+          {
+            "name": "expectations",
+            "label": "Quais expectativas a família tem em relação à escolarização?",
+            "type": "textarea"
+          },
+          {
+            "name": "desired_supports",
+            "label": "Que apoios a família considera importantes?",
+            "type": "textarea"
+          },
+          {
+            "name": "family_participation",
+            "label": "Como a família gostaria de participar do Estudo de Caso, do PAEE e do PEI?",
+            "type": "textarea"
+          },
+          {
+            "name": "additional_information",
+            "label": "Há alguma informação adicional importante?",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Síntese da entrevista",
+        "description": "Preenchida pelo profissional depois da conversa.",
+        "fields": [
+          {
+            "name": "summary_strengths",
+            "label": "Principais potencialidades identificadas",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_support_needs",
+            "label": "Principais demandas de apoio observadas",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_barriers",
+            "label": "Barreiras relatadas pela família",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_resources",
+            "label": "Recursos ou estratégias já utilizados",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_referrals",
+            "label": "Encaminhamentos necessários",
+            "type": "textarea"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "pedagogical_observation",
+    "group": "case_study",
+    "label": "Ficha de Observação Pedagógica do Estudante",
+    "defaultTitle": "Ficha de observação pedagógica",
+    "description": "Registro do que foi observado no cotidiano escolar. Pode ser aplicada várias vezes, em datas e contextos diferentes.",
+    "sections": [
+      {
+        "title": "Identificação da observação",
+        "fields": [
+          {
+            "name": "observation_date",
+            "label": "Data da observação",
+            "type": "date"
+          },
+          {
+            "name": "observer_name",
+            "label": "Profissional responsável pelo registro",
+            "type": "text"
+          },
+          {
+            "name": "observed_context",
+            "label": "Contexto observado",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "sala_comum",
+                "label": "Sala de aula comum"
+              },
+              {
+                "value": "recreio",
+                "label": "Recreio"
+              },
+              {
+                "value": "aee",
+                "label": "Atendimento Educacional Especializado"
+              },
+              {
+                "value": "alimentacao",
+                "label": "Alimentação"
+              },
+              {
+                "value": "entrada_saida",
+                "label": "Entrada/saída"
+              },
+              {
+                "value": "outro",
+                "label": "Outro"
+              }
+            ]
+          },
+          {
+            "name": "observed_context_other",
+            "label": "Outro contexto",
+            "type": "text",
+            "showWhen": {
+              "field": "observed_context",
+              "includes": "outro"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Indicadores observáveis",
+        "description": "Marque a opção que melhor corresponde ao observado.",
+        "fields": [
+          {
+            "name": "interacts_with_peers",
+            "label": "Interage com os colegas da turma",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "interacts_with_staff",
+            "label": "Interage com professores e demais profissionais da escola",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "collective_activities",
+            "label": "Participa das atividades escolares coletivas",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "completes_tasks",
+            "label": "Realiza as tarefas propostas",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "recess_participation",
+            "label": "Participa das brincadeiras ou interações no recreio",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "expresses_feelings",
+            "label": "Expressa sentimentos, preferências ou desconfortos",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "understands_instructions",
+            "label": "Compreende orientações, combinados e comandos cotidianos",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "moves_around_school",
+            "label": "Locomove-se pelos espaços da escola",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "eats_at_school",
+            "label": "Alimenta-se no contexto escolar",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          },
+          {
+            "name": "personal_care",
+            "label": "Realiza cuidados pessoais, como ida ao banheiro e higiene",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sem_apoio",
+                "label": "Sem apoio"
+              },
+              {
+                "value": "apoio_esporadico",
+                "label": "Com apoio esporádico"
+              },
+              {
+                "value": "apoio_frequente",
+                "label": "Com apoio frequente"
+              },
+              {
+                "value": "apoio_permanente",
+                "label": "Com apoio permanente"
+              },
+              {
+                "value": "nao_observado",
+                "label": "Não observado"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Questões fechadas",
+        "fields": [
+          {
+            "name": "food_selectivity",
+            "label": "Apresenta seletividade alimentar?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "food_selectivity_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "uses_assistive_technology",
+            "label": "Faz uso de algum recurso de Tecnologia Assistiva?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "uses_assistive_technology_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "needs_mediation",
+            "label": "Necessita de mediação para participar das atividades escolares?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "needs_mediation_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "needs_concrete_resources",
+            "label": "Demanda recursos concretos, visuais, táteis ou manipuláveis para compreender os conceitos?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "needs_concrete_resources_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "needs_feeding_support",
+            "label": "Necessita de apoio para alimentar-se?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "needs_feeding_support_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "needs_mobility_support",
+            "label": "Necessita de apoio para locomover-se?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "needs_mobility_support_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "needs_care_support",
+            "label": "Necessita de apoio para cuidados pessoais?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "needs_care_support_notes",
+            "label": "Observações",
+            "type": "text"
+          },
+          {
+            "name": "peer_support",
+            "label": "Os colegas oferecem algum tipo de apoio no cotidiano escolar?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              },
+              {
+                "value": "parcialmente",
+                "label": "Parcialmente"
+              }
+            ]
+          },
+          {
+            "name": "peer_support_notes",
+            "label": "Observações",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Questões abertas",
+        "fields": [
+          {
+            "name": "peer_interaction",
+            "label": "Como o estudante interage com os colegas da escola?",
+            "type": "textarea"
+          },
+          {
+            "name": "peer_support_description",
+            "label": "Como os colegas apoiam o estudante na sala e nos demais espaços?",
+            "type": "textarea"
+          },
+          {
+            "name": "staff_interaction",
+            "label": "Como interage com professores e demais profissionais?",
+            "type": "textarea"
+          },
+          {
+            "name": "classroom_place",
+            "label": "Que lugar ocupa na sala de aula? Há barreiras ou facilitadores na organização do espaço?",
+            "type": "textarea"
+          },
+          {
+            "name": "interests",
+            "label": "O que gosta de fazer? Quais são seus interesses, preferências ou temas de maior engajamento?",
+            "type": "textarea"
+          },
+          {
+            "name": "current_knowledge",
+            "label": "Em termos pedagógicos, o que o estudante já sabe?",
+            "type": "textarea"
+          },
+          {
+            "name": "learning_needs",
+            "label": "O que precisa aprender ou desenvolver com apoio da escola?",
+            "type": "textarea"
+          },
+          {
+            "name": "participation_obstacles",
+            "label": "O que impede ou dificulta sua participação nas atividades escolares?",
+            "type": "textarea"
+          },
+          {
+            "name": "observed_barriers",
+            "label": "Quais barreiras foram observadas no contexto escolar?",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "arquitetonica",
+                "label": "Arquitetônica"
+              },
+              {
+                "value": "urbanistica",
+                "label": "Urbanística"
+              },
+              {
+                "value": "transporte",
+                "label": "No transporte"
+              },
+              {
+                "value": "comunicacional",
+                "label": "Comunicacional"
+              },
+              {
+                "value": "metodologica",
+                "label": "Metodológica"
+              },
+              {
+                "value": "tecnologica",
+                "label": "Tecnológica"
+              },
+              {
+                "value": "atitudinal",
+                "label": "Atitudinal"
+              }
+            ]
+          },
+          {
+            "name": "observed_barriers_description",
+            "label": "Descreva as barreiras observadas",
+            "type": "textarea"
+          },
+          {
+            "name": "observed_strengths",
+            "label": "Quais potencialidades foram observadas?",
+            "type": "textarea"
+          },
+          {
+            "name": "helpful_supports",
+            "label": "Quais apoios, recursos ou estratégias parecem favorecer a participação e a aprendizagem?",
+            "type": "textarea"
+          },
+          {
+            "name": "other_information",
+            "label": "Outras informações relevantes",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Síntese da observação",
+        "fields": [
+          {
+            "name": "summary_strengths",
+            "label": "Principais potencialidades identificadas",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_barriers",
+            "label": "Principais barreiras identificadas",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_supports",
+            "label": "Apoios necessários",
+            "type": "textarea"
+          },
+          {
+            "name": "summary_referrals",
+            "label": "Encaminhamentos para o Estudo de Caso, PAEE ou PEI",
+            "type": "textarea"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "school_context_analysis",
+    "group": "case_study",
+    "label": "Análise das barreiras, potencialidades e apoios",
+    "defaultTitle": "Análise das barreiras, potencialidades e apoios",
+    "description": "Etapas 2, 3 e 4 do Estudo de Caso. A pergunta é o que a escola precisa transformar, e não o que falta ao estudante.",
+    "sections": [
+      {
+        "title": "Registro",
+        "fields": [
+          {
+            "name": "analysis_date",
+            "label": "Data",
+            "type": "date"
+          },
+          {
+            "name": "participants",
+            "label": "Quem participou da análise",
+            "type": "text",
+            "placeholder": "Gestão, professores, AEE, família, estudante..."
+          }
+        ]
+      },
+      {
+        "title": "Etapa 2 — Barreiras do contexto escolar",
+        "description": "Descreva a barreira no contexto da escola, sem atribuí-la ao estudante.",
+        "fields": [
+          {
+            "name": "barriers",
+            "label": "Barreiras identificadas",
+            "type": "rows",
+            "addLabel": "Adicionar barreira",
+            "columns": [
+              {
+                "name": "type",
+                "label": "Tipo de barreira",
+                "type": "select",
+                "options": [
+                  {
+                    "value": "arquitetonica",
+                    "label": "Arquitetônica"
+                  },
+                  {
+                    "value": "urbanistica",
+                    "label": "Urbanística"
+                  },
+                  {
+                    "value": "transporte",
+                    "label": "No transporte"
+                  },
+                  {
+                    "value": "comunicacional",
+                    "label": "Comunicacional"
+                  },
+                  {
+                    "value": "metodologica",
+                    "label": "Metodológica"
+                  },
+                  {
+                    "value": "tecnologica",
+                    "label": "Tecnológica"
+                  },
+                  {
+                    "value": "atitudinal",
+                    "label": "Atitudinal"
+                  }
+                ]
+              },
+              {
+                "name": "situation",
+                "label": "Situação observada",
+                "type": "textarea"
+              },
+              {
+                "name": "implication",
+                "label": "O que isso causa na participação e na aprendizagem",
+                "type": "textarea"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Etapa 3 — Potencialidades e demandas de apoio",
+        "fields": [
+          {
+            "name": "strengths_supports",
+            "label": "Potencialidades e apoios",
+            "type": "rows",
+            "addLabel": "Adicionar potencialidade",
+            "columns": [
+              {
+                "name": "strength",
+                "label": "Potencialidade identificada",
+                "type": "textarea"
+              },
+              {
+                "name": "support",
+                "label": "Apoio demandado",
+                "type": "textarea"
+              }
+            ]
+          },
+          {
+            "name": "support_services",
+            "label": "Serviços de apoio indicados",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "profissional_apoio",
+                "label": "Profissional de apoio escolar"
+              },
+              {
+                "value": "interprete_libras",
+                "label": "Tradutor e intérprete de Libras"
+              },
+              {
+                "value": "guia_interprete",
+                "label": "Guia-intérprete"
+              },
+              {
+                "value": "orientacao_mobilidade",
+                "label": "Orientação e Mobilidade"
+              },
+              {
+                "value": "nenhum",
+                "label": "Nenhum no momento"
+              }
+            ],
+            "helpText": "A indicação parte do Estudo de Caso e não depende de laudo ou diagnóstico."
+          },
+          {
+            "name": "support_areas",
+            "label": "Em que o estudante demanda apoio",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "locomocao",
+                "label": "Locomoção"
+              },
+              {
+                "value": "higiene",
+                "label": "Higiene"
+              },
+              {
+                "value": "alimentacao",
+                "label": "Alimentação"
+              },
+              {
+                "value": "interacao",
+                "label": "Interação social"
+              },
+              {
+                "value": "comunicacao",
+                "label": "Comunicação"
+              },
+              {
+                "value": "tecnologias",
+                "label": "Uso de tecnologias e recursos"
+              }
+            ]
+          },
+          {
+            "name": "support_justification",
+            "label": "Justificativa da indicação de apoio",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Etapa 4 — Estratégias e recursos para eliminar as barreiras",
+        "fields": [
+          {
+            "name": "actions",
+            "label": "Ações, serviços e apoios",
+            "type": "rows",
+            "addLabel": "Adicionar ação",
+            "columns": [
+              {
+                "name": "barrier",
+                "label": "Barreira ou demanda",
+                "type": "textarea"
+              },
+              {
+                "name": "action",
+                "label": "Ação, serviço ou apoio necessário",
+                "type": "textarea"
+              }
+            ]
+          },
+          {
+            "name": "intersectoral_articulation",
+            "label": "Articulação com a família e a rede intersetorial",
+            "type": "textarea"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "aee_plan",
+    "group": "plan",
+    "label": "Plano de AEE (PAEE)",
+    "defaultTitle": "Plano de Atendimento Educacional Especializado",
+    "description": "Elaborado pelo professor do AEE a partir do Estudo de Caso (art. 10 da Portaria MEC nº 421/2026). Revisão no mínimo semestral.",
+    "sections": [
+      {
+        "title": "Identificação",
+        "fields": [
+          {
+            "name": "plan_date",
+            "label": "Data de elaboração",
+            "type": "date"
+          },
+          {
+            "name": "review_date",
+            "label": "Próxima revisão",
+            "type": "date",
+            "helpText": "Se ficar em branco, o sistema considera 6 meses após a elaboração."
+          },
+          {
+            "name": "aee_teacher",
+            "label": "Professor(a) do AEE",
+            "type": "text"
+          },
+          {
+            "name": "regular_teachers",
+            "label": "Professor(es) do ensino comum",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Etapa I — Objetivos e organização do atendimento",
+        "fields": [
+          {
+            "name": "objectives",
+            "label": "Objetivos do plano",
+            "type": "textarea",
+            "placeholder": "Ações de curto, médio e longo prazo para eliminar as barreiras"
+          },
+          {
+            "name": "weekly_frequency",
+            "label": "Frequência do atendimento",
+            "type": "text",
+            "placeholder": "Ex.: 2 vezes por semana na SRM e 1 vez na sala comum"
+          },
+          {
+            "name": "session_duration",
+            "label": "Tempo de atendimento",
+            "type": "text",
+            "placeholder": "Ex.: 45 a 50 minutos"
+          },
+          {
+            "name": "service_composition",
+            "label": "Composição do atendimento",
+            "type": "radio",
+            "options": [
+              {
+                "value": "individual",
+                "label": "Individual"
+              },
+              {
+                "value": "coletivo",
+                "label": "Coletivo"
+              },
+              {
+                "value": "individual_coletivo",
+                "label": "Individual e coletivo"
+              }
+            ]
+          },
+          {
+            "name": "service_organization",
+            "label": "Outras informações sobre a organização do atendimento",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Barreiras identificadas na escola",
+        "fields": [
+          {
+            "name": "barriers",
+            "label": "Barreiras identificadas",
+            "type": "rows",
+            "addLabel": "Adicionar barreira",
+            "columns": [
+              {
+                "name": "type",
+                "label": "Tipo de barreira",
+                "type": "select",
+                "options": [
+                  {
+                    "value": "arquitetonica",
+                    "label": "Arquitetônica"
+                  },
+                  {
+                    "value": "urbanistica",
+                    "label": "Urbanística"
+                  },
+                  {
+                    "value": "transporte",
+                    "label": "No transporte"
+                  },
+                  {
+                    "value": "comunicacional",
+                    "label": "Comunicacional"
+                  },
+                  {
+                    "value": "metodologica",
+                    "label": "Metodológica"
+                  },
+                  {
+                    "value": "tecnologica",
+                    "label": "Tecnológica"
+                  },
+                  {
+                    "value": "atitudinal",
+                    "label": "Atitudinal"
+                  }
+                ]
+              },
+              {
+                "name": "situation",
+                "label": "Situação observada",
+                "type": "textarea"
+              },
+              {
+                "name": "implication",
+                "label": "O que isso causa na participação e na aprendizagem",
+                "type": "textarea"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Recursos e apoios",
+        "fields": [
+          {
+            "name": "assistive_technology",
+            "label": "Avaliação da necessidade de Tecnologia Assistiva, CAA e recursos pedagógicos",
+            "type": "textarea"
+          },
+          {
+            "name": "support_services",
+            "label": "Serviços de apoio necessários",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "profissional_apoio",
+                "label": "Profissional de apoio escolar"
+              },
+              {
+                "value": "interprete_libras",
+                "label": "Tradutor e intérprete de Libras"
+              },
+              {
+                "value": "guia_interprete",
+                "label": "Guia-intérprete"
+              },
+              {
+                "value": "orientacao_mobilidade",
+                "label": "Orientação e Mobilidade"
+              },
+              {
+                "value": "nenhum",
+                "label": "Nenhum no momento"
+              }
+            ]
+          },
+          {
+            "name": "support_professional",
+            "label": "Avaliação da necessidade de profissional de apoio, intérprete de Libras ou guia-intérprete",
+            "type": "textarea"
+          },
+          {
+            "name": "materials_to_produce",
+            "label": "Materiais a serem produzidos ou acessibilizados",
+            "type": "textarea"
+          },
+          {
+            "name": "materials_to_acquire",
+            "label": "Materiais e equipamentos a serem adquiridos pela escola",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Articulações",
+        "fields": [
+          {
+            "name": "guided_professionals",
+            "label": "Profissionais da escola que receberão orientação e apoio do professor de AEE",
+            "type": "textarea"
+          },
+          {
+            "name": "regular_teacher_articulation",
+            "label": "Articulação com os professores do ensino comum",
+            "type": "textarea"
+          },
+          {
+            "name": "family_articulation",
+            "label": "Articulação com a família",
+            "type": "textarea"
+          },
+          {
+            "name": "intersectoral_articulation",
+            "label": "Articulações intersetoriais necessárias",
+            "type": "textarea"
+          },
+          {
+            "name": "training_needs",
+            "label": "Demandas de formação da equipe",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Etapa II — Avaliação e acompanhamento",
+        "fields": [
+          {
+            "name": "follow_up_actions",
+            "label": "Ações de avaliação e acompanhamento",
+            "type": "textarea"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "individual_education_plan",
+    "group": "plan",
+    "label": "Plano Educacional Individualizado (PEI)",
+    "defaultTitle": "Plano Educacional Individualizado",
+    "description": "Elaborado pelo professor da sala comum com o AEE, a partir do Estudo de Caso e do PAEE (art. 11 da Portaria MEC nº 421/2026). Um registro por componente curricular.",
+    "sections": [
+      {
+        "title": "Etapa I — Identificação e participantes",
+        "fields": [
+          {
+            "name": "plan_date",
+            "label": "Data do planejamento",
+            "type": "date"
+          },
+          {
+            "name": "responsible_teacher",
+            "label": "Professor(a) responsável",
+            "type": "text"
+          },
+          {
+            "name": "involved_professionals",
+            "label": "Demais profissionais envolvidos",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "professor_aee",
+                "label": "Professor do AEE"
+              },
+              {
+                "value": "profissional_apoio",
+                "label": "Profissional de apoio"
+              },
+              {
+                "value": "coordenacao",
+                "label": "Coordenador/orientador pedagógico ou educacional"
+              },
+              {
+                "value": "interprete_libras",
+                "label": "Intérprete de Libras"
+              },
+              {
+                "value": "outro",
+                "label": "Outro"
+              }
+            ]
+          },
+          {
+            "name": "involved_professionals_names",
+            "label": "Nomes e funções dos participantes",
+            "type": "text"
+          },
+          {
+            "name": "student_participation",
+            "label": "Como o estudante participou da elaboração?",
+            "type": "textarea"
+          },
+          {
+            "name": "aee_collaboration",
+            "label": "Estratégias colaborativas com o professor do AEE",
+            "type": "textarea"
+          },
+          {
+            "name": "social_network_contact",
+            "label": "Foi necessário dialogar com profissional da rede de proteção social, como indicado no PAEE?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              }
+            ]
+          },
+          {
+            "name": "social_network_details",
+            "label": "Com quem e como foi o diálogo",
+            "type": "textarea",
+            "showWhen": {
+              "field": "social_network_contact",
+              "equals": "sim"
+            }
+          },
+          {
+            "name": "family_participated",
+            "label": "A família ou responsável participou?",
+            "type": "radio",
+            "options": [
+              {
+                "value": "sim",
+                "label": "Sim"
+              },
+              {
+                "value": "nao",
+                "label": "Não"
+              }
+            ]
+          },
+          {
+            "name": "family_participation_details",
+            "label": "Quem participou e como",
+            "type": "textarea",
+            "showWhen": {
+              "field": "family_participated",
+              "equals": "sim"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Etapa II — Componente curricular, objetivos e estratégias",
+        "fields": [
+          {
+            "name": "curricular_component",
+            "label": "Componente curricular/disciplina",
+            "type": "text"
+          },
+          {
+            "name": "bncc_skill",
+            "label": "Objeto de conhecimento e habilidade da BNCC",
+            "type": "text",
+            "placeholder": "Ex.: EF05MA09"
+          },
+          {
+            "name": "content",
+            "label": "Conteúdo (o quê da aprendizagem)",
+            "type": "textarea"
+          },
+          {
+            "name": "central_concepts",
+            "label": "Conceitos centrais e habilidades",
+            "type": "textarea"
+          },
+          {
+            "name": "goals",
+            "label": "Objetivos/metas (o para quê da aprendizagem)",
+            "type": "textarea"
+          },
+          {
+            "name": "goals_deadline",
+            "label": "Prazo",
+            "type": "text",
+            "placeholder": "Semanal, mensal, bimestral, semestral..."
+          },
+          {
+            "name": "teaching_strategies",
+            "label": "Estratégias pedagógicas e metodológicas (o como)",
+            "type": "textarea"
+          },
+          {
+            "name": "curricular_accessibility",
+            "label": "Estratégias para promover a acessibilidade curricular",
+            "type": "textarea",
+            "placeholder": "Material concreto, mapas mentais, glossário prévio, tutoria por pares..."
+          }
+        ]
+      },
+      {
+        "title": "Acessibilizações e recursos",
+        "fields": [
+          {
+            "name": "classroom_adaptations",
+            "label": "Acessibilizações no processo e na organização da sala",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "content_presentation",
+                "label": "Adequações na apresentação do conteúdo"
+              },
+              {
+                "value": "breaks",
+                "label": "Demandas de pausa durante a rotina"
+              },
+              {
+                "value": "classroom_space",
+                "label": "Adequações no espaço da sala"
+              },
+              {
+                "value": "class_routine",
+                "label": "Ajustes na organização da rotina da turma"
+              },
+              {
+                "value": "class_organization",
+                "label": "Organização diferenciada da turma"
+              },
+              {
+                "value": "other_adaptation",
+                "label": "Outras"
+              }
+            ]
+          },
+          {
+            "name": "content_presentation_details",
+            "label": "Apresentação do conteúdo: especificações",
+            "type": "textarea",
+            "showWhen": {
+              "field": "classroom_adaptations",
+              "includes": "content_presentation"
+            }
+          },
+          {
+            "name": "breaks_details",
+            "label": "Pausas: especificações",
+            "type": "textarea",
+            "showWhen": {
+              "field": "classroom_adaptations",
+              "includes": "breaks"
+            }
+          },
+          {
+            "name": "classroom_space_details",
+            "label": "Espaço da sala: especificações",
+            "type": "textarea",
+            "showWhen": {
+              "field": "classroom_adaptations",
+              "includes": "classroom_space"
+            }
+          },
+          {
+            "name": "class_routine_details",
+            "label": "Rotina da turma: especificações",
+            "type": "textarea",
+            "showWhen": {
+              "field": "classroom_adaptations",
+              "includes": "class_routine"
+            }
+          },
+          {
+            "name": "class_organization_details",
+            "label": "Organização da turma: especificações",
+            "type": "textarea",
+            "showWhen": {
+              "field": "classroom_adaptations",
+              "includes": "class_organization"
+            }
+          },
+          {
+            "name": "other_adaptation_details",
+            "label": "Outras acessibilizações",
+            "type": "textarea",
+            "showWhen": {
+              "field": "classroom_adaptations",
+              "includes": "other_adaptation"
+            }
+          },
+          {
+            "name": "teaching_resources",
+            "label": "Recursos didáticos",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "computador",
+                "label": "Computador"
+              },
+              {
+                "value": "ampliado_contraste",
+                "label": "Material ampliado e/ou com contrastes"
+              },
+              {
+                "value": "relevo_braille",
+                "label": "Material em alto relevo ou em Braille"
+              },
+              {
+                "value": "jogos_concreto",
+                "label": "Jogos, material concreto"
+              },
+              {
+                "value": "imagens",
+                "label": "Imagens"
+              },
+              {
+                "value": "outros",
+                "label": "Outros"
+              }
+            ]
+          },
+          {
+            "name": "teaching_resources_notes",
+            "label": "Comentários sobre os recursos",
+            "type": "textarea"
+          }
+        ]
+      },
+      {
+        "title": "Etapa III — Avaliação",
+        "fields": [
+          {
+            "name": "assessment_strategy",
+            "label": "Estratégia ou proposta avaliativa",
+            "type": "textarea"
+          },
+          {
+            "name": "assessment_mediation",
+            "label": "Realizou a avaliação",
+            "type": "radio",
+            "options": [
+              {
+                "value": "com_mediacao",
+                "label": "Com mediação"
+              },
+              {
+                "value": "sem_mediacao",
+                "label": "Sem mediação"
+              },
+              {
+                "value": "pouca_mediacao",
+                "label": "Com pouca mediação"
+              }
+            ]
+          },
+          {
+            "name": "assessment_conditions",
+            "label": "Tempo e espaço da avaliação",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "mais_tempo",
+                "label": "Mais tempo para realização"
+              },
+              {
+                "value": "ambiente_diferente",
+                "label": "Ambiente diferente da sala de aula"
+              },
+              {
+                "value": "em_dupla",
+                "label": "Avaliação em dupla"
+              }
+            ]
+          },
+          {
+            "name": "assessment_conditions_notes",
+            "label": "Especificações de tempo e espaço",
+            "type": "text"
+          },
+          {
+            "name": "assessment_resources",
+            "label": "Recurso de Tecnologia Assistiva usado na avaliação",
+            "type": "checkbox-group",
+            "options": [
+              {
+                "value": "computador",
+                "label": "Computador"
+              },
+              {
+                "value": "caa",
+                "label": "Prancha ou outro recurso de CAA"
+              },
+              {
+                "value": "ampliado_contraste",
+                "label": "Material ampliado e/ou com contrastes"
+              },
+              {
+                "value": "relevo_braille",
+                "label": "Material em alto relevo ou em Braille"
+              },
+              {
+                "value": "outro",
+                "label": "Outro"
+              }
+            ]
+          },
+          {
+            "name": "assessment_resources_notes",
+            "label": "Comentários sobre os recursos da avaliação",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "title": "Etapa IV — Registros e acompanhamento",
+        "fields": [
+          {
+            "name": "process_records",
+            "label": "Registros do processo",
+            "type": "textarea"
+          },
+          {
+            "name": "family_feedback",
+            "label": "Avaliação do processo e devolutiva para a família",
+            "type": "textarea"
+          },
+          {
+            "name": "monitoring",
+            "label": "Estratégias de acompanhamento e monitoramento do PEI",
+            "type": "textarea"
+          },
+          {
+            "name": "other_information",
+            "label": "Outras informações relevantes",
+            "type": "textarea"
+          }
+        ]
+      }
+    ]
+  }
+]

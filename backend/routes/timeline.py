@@ -27,6 +27,8 @@ from services.permissions_service import (
     require_student_access
 )
 
+from services.assessment_instruments import INSTRUMENT_TYPE_LABELS
+
 
 router = APIRouter(
     prefix="/timeline",
@@ -156,9 +158,7 @@ def format_assessment_description(
     assessment_type: str
 ) -> str:
     labels = {
-        "parent_interview": "Entrevista com responsáveis",
-        "student_assessment": "Avaliação do estudante",
-        "school_interview": "Entrevista com equipe escolar",
+        **INSTRUMENT_TYPE_LABELS,
         "cognitive_assessment": "Avaliação cognitiva (registro legado)",
         "pei": "PEI (registro legado)"
     }

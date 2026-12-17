@@ -33,7 +33,7 @@ export const navigationItems: NavigationItem[] = [
   { label: "Relatórios", path: "/behavior-records", icon: Activity, tool: "behavior_records" },
   { label: "Avaliações", path: "/assessments", icon: Brain, tool: "assessments" },
   { label: "Entrevistas", path: "/interviews", icon: ClipboardList, tool: "interviews" },
-  { label: "PAEE e Metas", path: "/goals", icon: Target, tool: "goals" },
+  { label: "PAEE, PEI e Metas", path: "/goals", icon: Target, tool: "goals" },
   { label: "Estudos de Caso IA", path: "/case-studies", icon: Sparkles, tool: "ai_case_studies" },
   { label: "Histórico de Estudos", path: "/reports", icon: FileText, tool: "reports" },
   { label: "Métricas e análise", path: "/analytics", icon: BarChart3, tool: "analytics" },

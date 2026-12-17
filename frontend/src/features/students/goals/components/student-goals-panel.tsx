@@ -44,9 +44,9 @@ export function StudentGoalsPanel({ studentId, canManage }: Props) {
       <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-blue-600"><Target size={20} /><span className="text-sm font-semibold">PAEE e metas</span></div>
-            <h2 className="text-xl font-bold text-blue-950">Plano de Atendimento Educacional Especializado</h2>
-            <p className="mt-1 text-sm text-zinc-500">Elabore o PAEE com base no estudo de caso. O PEI da sala regular é produzido posteriormente pelo professor, com base no PAEE.</p>
+            <div className="mb-2 flex items-center gap-2 text-blue-600"><Target size={20} /><span className="text-sm font-semibold">Metas</span></div>
+            <h2 className="text-xl font-bold text-blue-950">Metas e progresso</h2>
+            <p className="mt-1 text-sm text-zinc-500">Transforme os objetivos do PAEE e do PEI em metas e acompanhe a evolução de cada uma.</p>
           </div>
 
           {canManage && (

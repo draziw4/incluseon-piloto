@@ -38,13 +38,12 @@ from config import settings
 from services.pdf.pdf_generator import delete_generated_report, generate_case_study_pdf
 from services.ai.case_context import get_case_study_context
 from services.ai.prompt_builder import (
+    CASE_STUDY_SECTIONS,
     format_assessments,
 )
 from services.assessment_instruments import (
-    INSTRUMENT_TYPE_LABELS,
-    format_answer,
-    instrument_field_label,
-    latest_instruments_by_type,
+    labeled_answer,
+    missing_instruments_message,
     missing_required_instruments,
 )
 from schemas.student import calculate_age
@@ -100,10 +99,9 @@ async def generate_ai_case_study(
     context = await get_case_study_context(db, student.id)
     missing_instruments = missing_required_instruments(context["assessments"])
     if missing_instruments:
-        missing_labels = ", ".join(INSTRUMENT_TYPE_LABELS[item] for item in missing_instruments)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Preencha os três instrumentais antes de gerar o estudo de caso. Faltam: {missing_labels}.",
+            detail=missing_instruments_message(missing_instruments),
         )
 
     if settings.pilot_demo_mode:
@@ -159,53 +157,84 @@ async def generate_ai_case_study(
 
 
 def build_pilot_demo_report(student, context: dict) -> str:
-    instruments = latest_instruments_by_type(context["assessments"])
+    missing = "Não informado nos instrumentais"
+    s1, s2, s3, s4, s5, s6, s7 = CASE_STUDY_SECTIONS
 
-    def evidence(instrument_type: str, fields: list[str]) -> str:
-        assessment = instruments[instrument_type]
-        data = assessment.assessment_data or {}
-        lines = [
-            f"- {instrument_field_label(field)}: {format_answer(data[field])}"
-            for field in fields
-            if field in data and data[field] not in (None, "", [])
-        ]
-        return "\n".join(lines) if lines else "Não informado nos instrumentais."
+    def evidence(**fields_by_type: list[str]) -> str:
+        lines = []
+        for assessment in context["assessments"]:
+            data = assessment.assessment_data or {}
+            answers = [
+                f"- {labeled_answer(assessment.assessment_type, name, data[name])}"
+                for name in fields_by_type.get(assessment.assessment_type, [])
+                if data.get(name) not in (None, "", [])
+            ]
+            if answers:
+                lines.append(f"{assessment.title} ({assessment.created_at.strftime('%d/%m/%Y')})")
+                lines.extend(answers)
+        return "\n".join(lines) if lines else f"{missing}."
 
-    return f"""Estudo de caso demonstrativo — {student.name}
+    return f"""Este documento foi consolidado localmente, sem envio de dados para IA externa. Ele reúne as evidências na ordem das etapas do Estudo de Caso; a análise deve ser feita e revisada pela equipe escolar, com articulação do professor do AEE.
 
-Este documento foi consolidado localmente, sem envio de dados para IA externa. Ele apresenta as evidências no padrão solicitado; a síntese analítica final deve ser revisada e complementada pela profissional do AEE.
-
-5.4.1 Identificação do estudante
+{s1}
 Nome: {student.name}
-Idade: {calculate_age(student.birth_date) if student.birth_date else "Não informado nos instrumentais"}
-Escola: {student.school_name or "Não informado nos instrumentais"}
-Ano/série: {getattr(student, "school_grade", None) or "Não informado nos instrumentais"}
-Turma: {getattr(student, "class_group", None) or "Não informado nos instrumentais"}
-{evidence("student_assessment", ["grade_year", "class_and_shift", "school_network", "special_education_target", "school_entry_date", "has_health_diagnosis", "health_diagnosis_details"])}
+Idade: {calculate_age(student.birth_date) if student.birth_date else missing}
+Escola: {student.school_name or missing}
+Ano/série: {getattr(student, "school_grade", None) or missing}
+Turma: {getattr(student, "class_group", None) or missing}
 
-5.4.2 Histórico escolar e trajetória educacional
-{evidence("parent_interview", ["school_start_age", "school_difficulties", "has_repetition_or_dropout", "repetition_or_dropout_details", "difficult_subjects", "school_engagement"])}
+{evidence(
+    family_interview=["interviewee_name", "relationship", "participating_professionals"],
+    pedagogical_observation=["observer_name", "observed_context"],
+    school_context_analysis=["participants"],
+)}
 
-5.4.3 Observação pedagógica na sala comum
-{evidence("student_assessment", ["oral_explanation_comprehension", "required_mediation", "task_initiation_and_completion", "individual_and_group_participation", "response_when_requested", "attention_duration", "peer_interaction", "adult_reference", "isolation_or_conflicts", "functional_communication", "command_comprehension", "materials_and_routines", "constant_task_support"])}
-{evidence("school_interview", ["identified_learning_and_style", "class_and_teacher_interaction", "school_activity_participation"])}
+{s2}
+{evidence(
+    family_interview=["daily_routine", "autonomous_activities", "supported_activities", "home_communication", "communication_forms", "expression_of_needs", "interests", "family_view_of_school", "better_participation", "expectations"],
+    parent_interview=["student_routine", "independent_activities", "feeding_autonomy", "hygiene_autonomy", "mobility_autonomy", "school_engagement", "friendships"],
+)}
 
-5.4.4 Avaliação da funcionalidade no contexto escolar
-{evidence("student_assessment", ["school_feeding_autonomy", "school_hygiene_autonomy", "school_mobility", "physical_safety", "emotional_behavioral_regulation", "school_sensory_tolerance"])}
-{evidence("parent_interview", ["independent_activities", "feeding_autonomy", "hygiene_autonomy", "mobility_autonomy", "safety_and_self_regulation", "sensory_tolerance"])}
+{s3}
+{evidence(
+    pedagogical_observation=["interacts_with_peers", "interacts_with_staff", "collective_activities", "completes_tasks", "recess_participation", "expresses_feelings", "understands_instructions", "moves_around_school", "eats_at_school", "personal_care", "current_knowledge", "learning_needs"],
+    student_assessment=["oral_explanation_comprehension", "required_mediation", "task_initiation_and_completion", "individual_and_group_participation", "peer_interaction", "functional_communication", "school_feeding_autonomy", "school_hygiene_autonomy", "school_mobility"],
+)}
 
-5.4.5 Identificação das barreiras
-{evidence("school_interview", ["pedagogical_barriers", "communication_barriers", "attitudinal_barriers", "physical_and_sensory_barriers"])}
+{s4}
+{evidence(
+    school_context_analysis=["barriers"],
+    pedagogical_observation=["observed_barriers", "observed_barriers_description", "participation_obstacles"],
+    family_interview=["perceived_barriers", "summary_barriers"],
+    school_interview=["pedagogical_barriers", "communication_barriers", "attitudinal_barriers", "physical_and_sensory_barriers"],
+)}
 
-5.4.6 Potencialidades e interesses do estudante
-{evidence("student_assessment", ["student_interests", "preserved_skills", "engagement_factors", "effective_mediation", "perception_strengths", "attention_strengths", "memory_strengths", "language_strengths", "logical_reasoning_strengths"])}
+{s5}
+{evidence(
+    school_context_analysis=["strengths_supports", "support_services", "support_areas", "support_justification"],
+    pedagogical_observation=["interests", "observed_strengths", "summary_strengths", "summary_supports"],
+    family_interview=["strengths", "summary_strengths", "desired_supports"],
+    student_assessment=["student_interests", "preserved_skills", "engagement_factors", "effective_mediation"],
+)}
 
-5.4.7 Estratégias já utilizadas e seus resultados
-{evidence("school_interview", ["strategies_already_used", "successful_strategies", "unsuccessful_strategies", "inclusive_methodology"])}
-{evidence("student_assessment", ["resources_already_used", "resources_needed", "curricular_accessibility_implications"])}
+{s6}
+{evidence(
+    school_context_analysis=["actions", "intersectoral_articulation"],
+    pedagogical_observation=["helpful_supports"],
+    family_interview=["previous_strategies", "home_resources", "accessibility_resources"],
+    school_interview=["strategies_already_used", "successful_strategies", "unsuccessful_strategies"],
+    student_assessment=["resources_already_used", "resources_needed", "curricular_accessibility_implications"],
+)}
 
-5.4.8 Parecer pedagógico conclusivo
-No modo demonstrativo local, não é produzida uma conclusão por IA. A profissional do AEE deve revisar as evidências acima, explicitar barreiras e necessidades educacionais específicas, fundamentar a indicação de AEE e de eventuais serviços de apoio e registrar recomendações pedagógicas iniciais. Este parecer subsidiará a elaboração do PAEE; o PEI da sala regular deverá ser elaborado posteriormente pelo professor da sala comum com base no PAEE.
+{s7}
+{evidence(
+    family_interview=["family_participation", "summary_referrals"],
+    pedagogical_observation=["summary_referrals"],
+    student_assessment=["initial_support_recommendations"],
+)}
 
-Instrumentais consolidados
+No modo demonstrativo local, não é produzida uma conclusão por IA. O estudo de caso subsidia o PAEE, elaborado pelo professor do AEE, e o PEI, elaborado pelo professor da sala comum em articulação com o AEE. Ele deve ser atualizado continuamente.
+
+Registros consultados
+
 {format_assessments(context["assessments"])}"""

@@ -239,67 +239,35 @@ async def create_assessments(
         Assessment(
             student_id=student_id,
             psychologist_id=created_by_id,
-            title="Entrevista inicial com responsável",
-            assessment_type="parent_interview",
+            title="Entrevista inicial com a família",
+            assessment_type="family_interview",
             assessment_data={
-                "student_history": (
-                    "Responsável relata que o aluno apresenta dificuldade em lidar "
-                    "com mudanças de rotina e ambientes muito barulhentos."
-                ),
-                "family_context": (
-                    "Família participa do acompanhamento e demonstra interesse em "
-                    "estratégias para apoiar a rotina escolar."
-                ),
-                "school_context": (
-                    "Na escola, o aluno apresenta melhor desempenho em atividades "
-                    "estruturadas e com apoio visual."
-                ),
-                "difficulties": [
-                    "Transições entre atividades",
-                    "Ruídos intensos",
-                    "Tarefas longas sem divisão"
-                ],
-                "strengths": [
-                    "Boa memória visual",
-                    "Interesse por letras",
-                    "Boa resposta a rotina previsível"
-                ],
-                "recommended_supports": [
-                    "Uso de rotina visual",
-                    "Antecipação de mudanças",
-                    "Pausas sensoriais planejadas"
-                ]
+                "relationship": "Responsável",
+                "daily_routine": "Segue uma rotina previsível e gosta de saber o que vem depois.",
+                "communication_forms": ["fala_oral", "apontar"],
+                "interests": "Letras, jogos de encaixe e livros com imagens.",
+                "perceived_barriers": "Ambientes muito barulhentos e mudanças sem aviso.",
+                "previous_strategies": "Rotina visual e aviso antes das mudanças.",
+                "strengths": "Boa memória visual e interesse por letras.",
+                "expectations": "Que participe das atividades com a turma.",
             },
             created_at=datetime.utcnow() - timedelta(days=4)
         ),
         Assessment(
             student_id=student_id,
             psychologist_id=created_by_id,
-            title="Avaliação pedagógica inicial",
-            assessment_type="student_assessment",
+            title="Observação pedagógica em sala",
+            assessment_type="pedagogical_observation",
             assessment_data={
-                "student_history": (
-                    "Aluno demonstrou boa identificação de letras e interesse por "
-                    "atividades com imagens."
-                ),
-                "school_context": (
-                    "Necessita de mediação para manter atenção em tarefas extensas."
-                ),
-                "difficulties": [
-                    "Manter atenção por longos períodos",
-                    "Finalizar atividades extensas",
-                    "Lidar com frustrações"
-                ],
-                "strengths": [
-                    "Reconhecimento visual",
-                    "Associação de imagens",
-                    "Interesse por jogos pedagógicos"
-                ],
-                "recommended_supports": [
-                    "Atividades curtas e sequenciadas",
-                    "Reforço positivo",
-                    "Materiais visuais"
-                ]
+                "observed_context": ["sala_comum"],
+                "interacts_with_peers": "apoio_esporadico",
+                "collective_activities": "apoio_frequente",
+                "completes_tasks": "apoio_frequente",
+                "needs_concrete_resources": "sim",
+                "current_knowledge": "Identifica letras e associa imagens a palavras.",
+                "observed_barriers": ["metodologica"],
+                "observed_barriers_description": "Tarefas longas, sem divisão em etapas.",
+                "helpful_supports": "Atividades curtas e sequenciadas, com material visual.",
             },
             created_at=datetime.utcnow() - timedelta(days=2)
         )

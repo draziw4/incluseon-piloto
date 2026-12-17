@@ -1,17 +1,104 @@
+import json
 from collections.abc import Iterable
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 
-REQUIRED_INSTRUMENT_TYPES = (
-    "parent_interview",
-    "school_interview",
-    "student_assessment",
+# Definições dos instrumentais e documentos da PNEEI (Caderno Pedagógico 3,
+# MEC 2026). O frontend usa uma cópia idêntica deste arquivo em
+# frontend/src/features/students/assessments/pneei-instruments.json; um teste
+# garante que as duas não divirjam.
+_DEFINITIONS_PATH = Path(__file__).with_name("pneei_instruments.json")
+INSTRUMENT_DEFINITIONS: dict[str, dict] = {
+    definition["type"]: definition
+    for definition in json.loads(_DEFINITIONS_PATH.read_text(encoding="utf-8"))
+}
+INSTRUMENT_FIELDS: dict[str, dict[str, dict]] = {
+    instrument_type: {
+        field["name"]: field
+        for section in definition["sections"]
+        for field in section["fields"]
+    }
+    for instrument_type, definition in INSTRUMENT_DEFINITIONS.items()
+}
+
+PLAN_TYPES = frozenset(
+    instrument_type
+    for instrument_type, definition in INSTRUMENT_DEFINITIONS.items()
+    if definition["group"] == "plan"
 )
 
-INSTRUMENT_TYPE_LABELS = {
-    "parent_interview": "Entrevista com pais ou responsáveis",
-    "school_interview": "Entrevista com equipe gestora e professores",
-    "student_assessment": "Instrumento avaliativo do estudante",
+# Instrumentais anteriores à PNEEI: continuam legíveis e editáveis, mas não
+# podem mais ser criados.
+LEGACY_TYPE_LABELS = {
+    "parent_interview": "Entrevista com pais ou responsáveis (modelo anterior)",
+    "school_interview": "Entrevista com equipe gestora e professores (modelo anterior)",
+    "student_assessment": "Instrumento avaliativo do estudante (modelo anterior)",
 }
+
+INSTRUMENT_TYPE_LABELS = {
+    **{key: definition["label"] for key, definition in INSTRUMENT_DEFINITIONS.items()},
+    **LEGACY_TYPE_LABELS,
+}
+
+# Cada fonte do estudo de caso aceita o registro do modelo anterior enquanto
+# não houver um registro no modelo novo.
+CASE_STUDY_SOURCES = {
+    "family_interview": "parent_interview",
+    "pedagogical_observation": "student_assessment",
+    "school_context_analysis": "school_interview",
+}
+CASE_STUDY_TYPES = (*CASE_STUDY_SOURCES, *CASE_STUDY_SOURCES.values())
+REQUIRED_INSTRUMENT_TYPES = ("family_interview", "pedagogical_observation")
+
+# Campos com nomes e endereços: aparecem na tela e no PDF, mas não são enviados
+# à IA externa (LGPD: minimização).
+IDENTIFYING_FIELDS = frozenset(
+    {
+        "interviewee_name",
+        "participating_professionals",
+        "interview_place",
+        "observer_name",
+        "participants",
+        "father_name",
+        "mother_name",
+        "household_members",
+        "informant_name",
+        "aee_teacher_name",
+        "school_coordinator_name",
+        "school_name",
+        "school_address",
+        "responsible_professional",
+        "student_name",
+        "birth_date",
+        "address",
+        "regular_school",
+        "resource_room_school",
+        "aee_teacher",
+    }
+)
+
+OBSERVATION_WINDOW = timedelta(days=183)
+MAX_OBSERVATIONS = 5
+
+# Dados clínicos do modelo anterior que não são enviados ao estudo de caso: a
+# avaliação é pedagógica e não depende de laudo.
+CLINICAL_LEGACY_FIELDS = frozenset(
+    {
+        "pregnancy_history",
+        "childhood_development",
+        "current_health",
+        "has_health_diagnosis",
+        "health_diagnosis_details",
+        "uses_controlled_medication",
+        "controlled_medication_details",
+        "has_health_recommendation",
+        "health_recommendation_details",
+        "special_education_target",
+        "other_condition",
+        "medical_specialty",
+    }
+)
 
 FIELD_LABELS = {
     "father_name": "Nome do pai",
@@ -209,27 +296,151 @@ def format_answer(value) -> str:
     return ANSWER_LABELS.get(str(value), str(value))
 
 
-def has_meaningful_answers(data: dict | None) -> bool:
-    if not data:
+def _option_label(options: list[dict] | None, value) -> str:
+    for option in options or []:
+        if option["value"] == value:
+            return option["label"]
+    return str(value)
+
+
+def format_field_answer(instrument_type: str, field_name: str, value) -> str:
+    field = INSTRUMENT_FIELDS.get(instrument_type, {}).get(field_name)
+    if field is None:
+        return format_answer(value)
+    if field["type"] == "rows":
+        lines = []
+        for row in value:
+            cells = [
+                f"{column['label']}: {_option_label(column.get('options'), row[column['name']])}"
+                for column in field["columns"]
+                if str(row.get(column["name"]) or "").strip()
+            ]
+            if cells:
+                lines.append("\n    * " + "; ".join(cells))
+        return "".join(lines)
+    if isinstance(value, list):
+        return ", ".join(_option_label(field.get("options"), item) for item in value)
+    return _option_label(field.get("options"), value)
+
+
+def field_label(instrument_type: str, field_name: str) -> str:
+    field = INSTRUMENT_FIELDS.get(instrument_type, {}).get(field_name)
+    if field is None:
+        return instrument_field_label(field_name)
+    # "Observações" só faz sentido junto da pergunta a que se refere.
+    if field_name.endswith("_notes"):
+        question = INSTRUMENT_FIELDS[instrument_type].get(field_name.removesuffix("_notes"))
+        if question and question["type"] == "radio":
+            return f"{question['label']} ({field['label'].lower()})"
+    return field["label"]
+
+
+def labeled_answer(instrument_type: str, field_name: str, value) -> str:
+    return f"{_label_prefix(instrument_type, field_name)}{format_field_answer(instrument_type, field_name, value)}"
+
+
+def _label_prefix(instrument_type: str, field_name: str) -> str:
+    label = field_label(instrument_type, field_name)
+    # Perguntas já terminam em "?"; "?:" ficaria errado no documento.
+    return f"{label} " if label.endswith("?") else f"{label}: "
+
+
+def _has_content(value) -> bool:
+    if value is None:
         return False
-    return any(
-        bool(value) if isinstance(value, list) else bool(str(value).strip())
-        for value in data.values()
-        if value is not None
-    )
+    if isinstance(value, dict):
+        return any(_has_content(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_has_content(item) for item in value)
+    return bool(str(value).strip())
 
 
-def latest_instruments_by_type(assessments: Iterable) -> dict[str, object]:
-    latest = {}
+def has_meaningful_answers(data: dict | None) -> bool:
+    return bool(data) and any(_has_content(value) for value in data.values())
+
+
+def invalid_answer_fields(instrument_type: str, data: dict) -> list[str]:
+    """Campos desconhecidos ou com formato diferente do definido no instrumental."""
+    fields = INSTRUMENT_FIELDS.get(instrument_type)
+    if fields is None:  # modelo anterior
+        return []
+
+    invalid = []
+    for name, value in data.items():
+        field = fields.get(name)
+        if field is None:
+            invalid.append(name)
+            continue
+        allowed = {option["value"] for option in field.get("options", [])}
+        if field["type"] == "rows":
+            columns = {column["name"] for column in field["columns"]}
+            valid = isinstance(value, list) and all(
+                isinstance(row, dict)
+                and set(row) <= columns
+                and all(isinstance(cell, str) for cell in row.values())
+                for row in value
+            )
+        elif field["type"] == "checkbox-group":
+            valid = isinstance(value, list) and all(isinstance(item, str) and item in allowed for item in value)
+        elif field["type"] == "radio":
+            valid = isinstance(value, str) and (value == "" or value in allowed)
+        else:
+            valid = isinstance(value, str)
+        if not valid:
+            invalid.append(name)
+    return invalid
+
+
+def required_permission(instrument_type: str) -> str:
+    """PAEE e PEI usam a permissão de planos; os demais, a de avaliações."""
+    return "can_create_pei" if instrument_type in PLAN_TYPES else "can_create_assessment"
+
+
+def _observation_date(assessment) -> date:
+    try:
+        return date.fromisoformat((assessment.assessment_data or {}).get("observation_date") or "")
+    except (TypeError, ValueError):
+        return assessment.created_at.date()
+
+
+def select_case_study_sources(assessments: Iterable, today: date | None = None) -> list:
+    """Registros usados no estudo de caso, a partir da lista do mais novo ao mais antigo.
+
+    Entrevista e análise: só o registro mais recente. Fichas de observação: até
+    5 dos últimos 6 meses (ou a mais recente, se todas forem mais antigas),
+    porque contextos diferentes se complementam.
+    """
+    by_type: dict[str, list] = {}
     for assessment in assessments:
-        if assessment.assessment_type in REQUIRED_INSTRUMENT_TYPES:
-            latest.setdefault(assessment.assessment_type, assessment)
-    return latest
+        by_type.setdefault(assessment.assessment_type, []).append(assessment)
+
+    selected = []
+    for current_type, legacy_type in CASE_STUDY_SOURCES.items():
+        records = by_type.get(current_type)
+        if not records:
+            selected.extend(by_type.get(legacy_type, [])[:1])
+        elif current_type == "pedagogical_observation":
+            ordered = sorted(records, key=_observation_date, reverse=True)
+            limit = (today or datetime.utcnow().date()) - OBSERVATION_WINDOW
+            recent = [item for item in ordered if _observation_date(item) >= limit]
+            selected.extend((recent or ordered[:1])[:MAX_OBSERVATIONS])
+        else:
+            selected.append(records[0])
+    return selected
 
 
 def missing_required_instruments(assessments: Iterable) -> list[str]:
-    latest = latest_instruments_by_type(assessments)
-    return [item for item in REQUIRED_INSTRUMENT_TYPES if item not in latest]
+    available = {assessment.assessment_type for assessment in assessments}
+    return [
+        item
+        for item in REQUIRED_INSTRUMENT_TYPES
+        if item not in available and CASE_STUDY_SOURCES[item] not in available
+    ]
+
+
+def missing_instruments_message(missing: Iterable[str]) -> str:
+    labels = ", ".join(INSTRUMENT_TYPE_LABELS[item] for item in missing)
+    return f"Preencha os instrumentais obrigatórios antes de gerar o estudo de caso. Faltam: {labels}."
 
 
 def _professional_reference(assessment, include_name: bool) -> str:
@@ -243,19 +454,53 @@ def _professional_reference(assessment, include_name: bool) -> str:
     return ROLE_LABELS.get(getattr(professional, "role", None), "Profissional da equipe")
 
 
-def format_instrument(assessment, include_professional_name: bool = True) -> str:
-    data = assessment.assessment_data or {}
-    answers = [
-        f"  - {instrument_field_label(field_name)}: {format_answer(value)}"
-        for field_name, value in data.items()
-        if value is not None and (value if isinstance(value, list) else str(value).strip())
+def format_answers(assessment, include_names: bool = True) -> list[str]:
+    instrument_type = assessment.assessment_type
+    return [
+        f"  - {labeled_answer(instrument_type, name, value)}"
+        for name, value in (assessment.assessment_data or {}).items()
+        if _has_content(value)
+        and not (instrument_type in LEGACY_TYPE_LABELS and name in CLINICAL_LEGACY_FIELDS)
+        and (include_names or name not in IDENTIFYING_FIELDS)
     ]
+
+
+def format_instrument(assessment, include_professional_name: bool = True) -> str:
     professional = _professional_reference(assessment, include_professional_name)
     return "\n".join(
         [
             f"Instrumental: {INSTRUMENT_TYPE_LABELS.get(assessment.assessment_type, assessment.assessment_type)}",
             f"Data do registro: {assessment.created_at.strftime('%d/%m/%Y')}",
             f"Profissional responsável: {professional}",
-            *answers,
+            *format_answers(assessment, include_names=include_professional_name),
         ]
     )
+
+
+def format_document(assessment) -> tuple[str, tuple[str, ...]]:
+    """Texto do registro dividido em seções, e os títulos delas, para o PDF."""
+    definition = INSTRUMENT_DEFINITIONS[assessment.assessment_type]
+    data = assessment.assessment_data or {}
+    blocks, titles = [], []
+    for section in definition["sections"]:
+        answers = [
+            f"{_label_prefix(assessment.assessment_type, field['name'])}"
+            f"{_format_document_answer(assessment.assessment_type, field, data[field['name']])}"
+            for field in section["fields"]
+            if _has_content(data.get(field["name"]))
+        ]
+        if answers:
+            titles.append(section["title"])
+            blocks.extend([section["title"], *answers])
+    return "\n\n".join(blocks), tuple(titles)
+
+
+def _format_document_answer(instrument_type: str, field: dict, value) -> str:
+    if field["type"] == "date":
+        try:
+            return date.fromisoformat(value).strftime("%d/%m/%Y")
+        except ValueError:
+            return value
+    # Uma linha em branco na resposta quebraria o parágrafo do PDF.
+    text = format_field_answer(instrument_type, field["name"], value)
+    return "\n".join(line for line in text.splitlines() if line.strip()) if field["type"] != "rows" else text
