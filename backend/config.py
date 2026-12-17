@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     pilot_demo_mode: bool = False
     self_registration_enabled: bool = False
     google_client_id: str | None = None
+    # Definida pelo Render em cada deploy; /ready mostra qual versão está no ar.
+    render_git_commit: str | None = None
 
     @property
     def allowed_origins(self) -> list[str]:

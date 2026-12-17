@@ -2,6 +2,7 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Response,
     status
 )
 
@@ -21,9 +22,14 @@ from services.permissions_service import (
     require_student_access
 )
 from services.assessment_instruments import (
-    INSTRUMENT_TYPE_LABELS,
+    INSTRUMENT_DEFINITIONS,
+    format_document,
     has_meaningful_answers,
+    invalid_answer_fields,
+    required_permission,
 )
+
+from services.pdf.pdf_generator import generate_document_pdf_bytes
 
 from models.models import (
     User,
@@ -44,17 +50,18 @@ router = APIRouter(
 )
 
 
-def validate_instrument_payload(assessment_type: str, assessment_data: dict) -> None:
-    if assessment_type not in INSTRUMENT_TYPE_LABELS:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Selecione um dos três instrumentais disponíveis: responsáveis, equipe escolar ou avaliação do estudante.",
-        )
-
+def validate_answers(assessment_type: str, assessment_data: dict) -> None:
     if not has_meaningful_answers(assessment_data):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Preencha ao menos uma resposta do instrumental.",
+        )
+
+    invalid_fields = invalid_answer_fields(assessment_type, assessment_data)
+    if invalid_fields:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Respostas em formato inválido: {', '.join(invalid_fields)}.",
         )
 
 
@@ -76,13 +83,18 @@ async def create_assessment(
         Depends(get_current_user)
     ]
 ):
+    if data.assessment_type not in INSTRUMENT_DEFINITIONS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Selecione um dos instrumentais ou documentos disponíveis.",
+        )
     student = await require_student_permission(
         db=db,
         user=current_user,
         student_id=student_id,
-        permission="can_create_assessment"
+        permission=required_permission(data.assessment_type)
     )
-    validate_instrument_payload(data.assessment_type, data.assessment_data)
+    validate_answers(data.assessment_type, data.assessment_data)
 
     assessment = Assessment(
         student_id=student.id,
@@ -143,6 +155,31 @@ async def get_assessment_or_404(db: AsyncSession, student_id: int, assessment_id
     return assessment
 
 
+@router.get("/student/{student_id}/{assessment_id}/pdf", response_class=Response)
+async def download_assessment_pdf(
+    student_id: int,
+    assessment_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    student = await require_student_access(db=db, user=current_user, student_id=student_id)
+    assessment = await get_assessment_or_404(db, student_id, assessment_id)
+    definition = INSTRUMENT_DEFINITIONS.get(assessment.assessment_type)
+    if definition is None:
+        raise HTTPException(status_code=404, detail="PDF indisponível para registros do modelo anterior.")
+
+    content, section_titles = format_document(assessment)
+    pdf = generate_document_pdf_bytes(definition["label"], student.name, content, section_titles)
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{assessment.assessment_type}-{assessment.id}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 @router.patch("/student/{student_id}/{assessment_id}", response_model=AssessmentResponse)
 async def update_assessment(
     student_id: int,
@@ -151,12 +188,19 @@ async def update_assessment(
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ):
-    await require_student_permission(db, current_user, student_id, "can_create_assessment")
+    await require_student_access(db=db, user=current_user, student_id=student_id)
     assessment = await get_assessment_or_404(db, student_id, assessment_id)
-    effective_type = data.assessment_type or assessment.assessment_type
-    effective_data = data.assessment_data if data.assessment_data is not None else assessment.assessment_data
-    validate_instrument_payload(effective_type, effective_data)
-    for key, value in data.model_dump(exclude_unset=True).items():
+    await require_student_permission(
+        db, current_user, student_id, required_permission(assessment.assessment_type)
+    )
+    if data.assessment_type and data.assessment_type != assessment.assessment_type:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="O tipo de um registro existente não pode ser alterado.",
+        )
+    if data.assessment_data is not None:
+        validate_answers(assessment.assessment_type, data.assessment_data)
+    for key, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(assessment, key, value)
     await db.commit()
     await db.refresh(assessment)
@@ -170,7 +214,10 @@ async def delete_assessment(
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ):
-    await require_student_permission(db, current_user, student_id, "can_create_assessment")
+    await require_student_access(db=db, user=current_user, student_id=student_id)
     assessment = await get_assessment_or_404(db, student_id, assessment_id)
+    await require_student_permission(
+        db, current_user, student_id, required_permission(assessment.assessment_type)
+    )
     await db.delete(assessment)
     await db.commit()

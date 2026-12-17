@@ -27,7 +27,7 @@ import { useStudent } from "../../hooks/use-student"
 import { useAssessments } from "../../assessments/hooks/use-assessments"
 import {
   instrumentDefinitions,
-  instrumentTypes,
+  caseStudySources,
 } from "../../assessments/instrument-definitions"
 import { LoadingSkeleton } from "@/components/loading-skeleton"
 
@@ -46,8 +46,11 @@ export function AIReportsPanel({ studentId }: Props) {
   const { data: assessmentsData, isLoading: isLoadingAssessments } = useAssessments(studentId)
   const assessments = Array.isArray(assessmentsData) ? assessmentsData : assessmentsData?.items ?? []
   const completedInstrumentTypes = new Set(assessments.map((assessment) => assessment.assessment_type))
-  const missingInstrumentTypes = instrumentTypes.filter((type) => !completedInstrumentTypes.has(type))
-  const hasAllInstruments = missingInstrumentTypes.length === 0
+  const sources = caseStudySources.map((source) => ({
+    ...source,
+    completed: completedInstrumentTypes.has(source.type) || completedInstrumentTypes.has(source.legacy),
+  }))
+  const hasAllInstruments = sources.every((source) => source.completed || !source.required)
 
   const queryClient = useQueryClient()
 
@@ -167,7 +170,7 @@ export function AIReportsPanel({ studentId }: Props) {
             </h2>
 
             <p className="mt-1 text-sm text-zinc-500">
-              Consolide os três instrumentais no padrão 5.4.1 a 5.4.8. O documento gerado subsidia a elaboração posterior do PAEE.
+              Consolide os instrumentais nas etapas do Estudo de Caso da PNEEI. O documento orienta a elaboração do PAEE e do PEI e deve ser revisado pela equipe.
             </p>
           </div>
 
@@ -206,18 +209,20 @@ export function AIReportsPanel({ studentId }: Props) {
       </section>
 
       <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
-        <h3 className="font-bold text-blue-950">Fontes obrigatórias do estudo de caso</h3>
+        <h3 className="font-bold text-blue-950">Fontes do estudo de caso</h3>
         <p className="mt-1 text-sm text-zinc-500">
-          A versão mais recente de cada instrumental será usada. Observações comportamentais, metas, PAEE e PEI não entram como fonte deste estudo de caso.
+          São usadas a entrevista e a análise mais recentes e até 5 fichas de observação dos últimos 6 meses. Observações comportamentais, metas, PAEE e PEI não entram como fonte.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {instrumentTypes.map((type) => {
-            const completed = completedInstrumentTypes.has(type)
+          {sources.map(({ type, completed, required }) => {
+            const tone = completed
+              ? { box: "border-emerald-100 bg-emerald-50", text: "text-emerald-700", label: "Preenchido" }
+              : required
+                ? { box: "border-amber-100 bg-amber-50", text: "text-amber-700", label: "Pendente" }
+                : { box: "border-blue-100 bg-slate-50", text: "text-zinc-600", label: "Recomendado" }
             return (
-              <div key={type} className={`rounded-xl border p-4 ${completed ? "border-emerald-100 bg-emerald-50" : "border-amber-100 bg-amber-50"}`}>
-                <p className={`text-xs font-bold uppercase tracking-wide ${completed ? "text-emerald-700" : "text-amber-700"}`}>
-                  {completed ? "Preenchido" : "Pendente"}
-                </p>
+              <div key={type} className={`rounded-xl border p-4 ${tone.box}`}>
+                <p className={`text-xs font-bold ${tone.text}`}>{tone.label}</p>
                 <p className="mt-1 text-sm font-semibold text-blue-950">{instrumentDefinitions[type].label}</p>
               </div>
             )
@@ -225,7 +230,7 @@ export function AIReportsPanel({ studentId }: Props) {
         </div>
         {!hasAllInstruments && !isLoadingAssessments && (
           <p className="mt-4 text-sm text-amber-800">
-            Complete os três instrumentais na aba Entrevistas e Avaliações para liberar a geração.
+            Preencha a entrevista com a família e ao menos uma ficha de observação na aba Entrevistas e Avaliações para liberar a geração.
           </p>
         )}
       </section>

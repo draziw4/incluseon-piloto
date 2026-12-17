@@ -1,24 +1,55 @@
-export const instrumentTypes = [
+import pneeiInstruments from "./pneei-instruments.json"
+
+// Instrumentais e documentos da PNEEI (Caderno Pedagógico 3, MEC 2026). As
+// definições ficam em pneei-instruments.json, idêntico ao arquivo do backend.
+export const caseStudyTypes = [
+  "family_interview",
+  "pedagogical_observation",
+  "school_context_analysis",
+] as const
+
+export const planTypes = ["aee_plan", "individual_education_plan"] as const
+
+export const creatableTypes = [...caseStudyTypes, ...planTypes] as const
+
+// Modelo anterior: continua legível e editável, mas não é mais criado.
+export const legacyTypes = [
   "parent_interview",
   "school_interview",
   "student_assessment",
 ] as const
 
+export const instrumentTypes = [...creatableTypes, ...legacyTypes] as const
+
+export type PlanType = (typeof planTypes)[number]
+export type CreatableType = (typeof creatableTypes)[number]
+type LegacyType = (typeof legacyTypes)[number]
 export type InstrumentType = (typeof instrumentTypes)[number]
 
-export type InstrumentAnswer = string | string[]
+export type InstrumentRow = Record<string, string>
+
+export type InstrumentAnswer = string | string[] | InstrumentRow[]
 
 type InstrumentOption = {
   label: string
   value: string
 }
 
+export type InstrumentColumn = {
+  name: string
+  label: string
+  type: "textarea" | "select"
+  options?: InstrumentOption[]
+}
+
 export type InstrumentField = {
   name: string
   label: string
-  type: "text" | "textarea" | "date" | "number" | "select" | "checkbox-group"
+  type: "text" | "textarea" | "date" | "number" | "select" | "checkbox-group" | "radio" | "rows"
   placeholder?: string
   options?: InstrumentOption[]
+  columns?: InstrumentColumn[]
+  addLabel?: string
   helpText?: string
   showWhen?: {
     field: string
@@ -60,7 +91,7 @@ const profileFields = (prefix: string, label: string): InstrumentField[] => [
   },
 ]
 
-export const instrumentDefinitions: Record<InstrumentType, InstrumentDefinition> = {
+const legacyDefinitions: Record<LegacyType, InstrumentDefinition> = {
   parent_interview: {
     type: "parent_interview",
     label: "Entrevista com pais ou responsáveis",
@@ -383,23 +414,124 @@ export const instrumentDefinitions: Record<InstrumentType, InstrumentDefinition>
   },
 }
 
+export const instrumentDefinitions = {
+  ...Object.fromEntries(
+    (pneeiInstruments as InstrumentDefinition[]).map((definition) => [definition.type, definition]),
+  ),
+  ...legacyDefinitions,
+} as Record<InstrumentType, InstrumentDefinition>
+
+export function isLegacyType(type: string) {
+  return legacyTypes.includes(type as LegacyType)
+}
+
+export function isPlanType(type: string): type is PlanType {
+  return planTypes.includes(type as PlanType)
+}
+
+// Fontes do estudo de caso: o registro do modelo anterior ainda vale enquanto
+// não houver um no modelo novo (mesma regra do backend).
+export const caseStudySources = [
+  { type: "family_interview", legacy: "parent_interview", required: true },
+  { type: "pedagogical_observation", legacy: "student_assessment", required: true },
+  { type: "school_context_analysis", legacy: "school_interview", required: false },
+] as const
+
 export function getInstrumentDefinition(type?: string) {
   if (!type || !instrumentTypes.includes(type as InstrumentType)) return null
   return instrumentDefinitions[type as InstrumentType]
 }
 
-export function getInstrumentField(type: string, fieldName: string) {
-  const definition = getInstrumentDefinition(type)
-  return definition?.sections.flatMap((section) => section.fields).find((field) => field.name === fieldName)
+export function isInstrumentRows(answer: unknown): answer is InstrumentRow[] {
+  return Array.isArray(answer) && answer.some((item) => typeof item === "object" && item !== null)
+}
+
+export function rowHasContent(row: InstrumentRow) {
+  return Object.values(row).some((cell) => typeof cell === "string" && cell.trim().length > 0)
+}
+
+export function hasAnswer(answer: unknown) {
+  if (isInstrumentRows(answer)) return answer.some(rowHasContent)
+  if (Array.isArray(answer)) return answer.length > 0
+  return typeof answer === "string" && answer.trim().length > 0
+}
+
+export function shouldShowField(field: InstrumentField, answers: Record<string, unknown>) {
+  if (!field.showWhen) return true
+
+  const currentValue = answers[field.showWhen.field]
+  if (field.showWhen.equals) return currentValue === field.showWhen.equals
+  if (field.showWhen.includes) return Array.isArray(currentValue) && currentValue.includes(field.showWhen.includes)
+  return true
+}
+
+/** Mantém só as respostas preenchidas e visíveis, prontas para enviar à API. */
+export function sanitizeAnswers(
+  definition: InstrumentDefinition,
+  answers: Record<string, InstrumentAnswer>,
+): Record<string, InstrumentAnswer> {
+  return Object.fromEntries(
+    definition.sections
+      .flatMap((section) => section.fields)
+      .filter((field) => shouldShowField(field, answers) && hasAnswer(answers[field.name]))
+      .map((field) => {
+        const answer = answers[field.name]
+        return [field.name, isInstrumentRows(answer) ? answer.filter(rowHasContent) : answer]
+      }),
+  )
+}
+
+export function optionLabel(options: InstrumentOption[] | undefined, value: string) {
+  return options?.find((option) => option.value === value)?.label ?? value
 }
 
 export function formatInstrumentAnswer(field: InstrumentField, answer: unknown) {
   if (Array.isArray(answer)) {
-    return answer
-      .map((value) => field.options?.find((option) => option.value === value)?.label ?? String(value))
-      .join(", ")
+    return answer.map((value) => optionLabel(field.options, String(value))).join(", ")
   }
 
   if (typeof answer !== "string" || !answer.trim()) return "Não informado"
-  return field.options?.find((option) => option.value === answer)?.label ?? answer
+  if (field.type === "date") return formatIsoDate(answer)
+  return optionLabel(field.options, answer)
+}
+
+/** "2026-12-16" → "16/12/2026", sem passar por fuso horário. */
+export function formatIsoDate(value: string) {
+  const [year, month, day] = value.slice(0, 10).split("-")
+  return day ? `${day}/${month}/${year}` : value
+}
+
+const REVIEW_MONTHS = 6
+
+/** Data da próxima revisão do PAEE: a informada ou 6 meses após a elaboração. */
+export function getPlanReviewDate(data: Record<string, unknown>, createdAt: string) {
+  if (typeof data.review_date === "string" && data.review_date) return data.review_date
+
+  const base = typeof data.plan_date === "string" && data.plan_date ? data.plan_date : createdAt
+  const [year, month, day] = base.slice(0, 10).split("-").map(Number)
+  const lastDay = new Date(Date.UTC(year, month - 1 + REVIEW_MONTHS + 1, 0)).getUTCDate()
+  return new Date(Date.UTC(year, month - 1 + REVIEW_MONTHS, Math.min(day, lastDay))).toISOString().slice(0, 10)
+}
+
+type RecordWithAnswers = { assessment_type: string; assessment_data: Record<string, unknown> }
+
+/**
+ * Respostas iniciais de um PAEE novo, trazidas da análise mais recente das
+ * barreiras. `records` vem da API do mais novo para o mais antigo.
+ */
+export function buildPlanPrefill(type: string, records: RecordWithAnswers[]): Record<string, InstrumentAnswer> {
+  if (type !== "aee_plan") return {}
+
+  const analysis = records.find((record) => record.assessment_type === "school_context_analysis")?.assessment_data
+  if (!analysis) return {}
+
+  const sources: Record<string, unknown> = {
+    barriers: analysis.barriers,
+    support_services: analysis.support_services,
+    support_professional: analysis.support_justification,
+    intersectoral_articulation: analysis.intersectoral_articulation,
+  }
+  return Object.fromEntries(
+    Object.entries(sources).filter(([, answer]) => hasAnswer(answer)),
+  ) as Record<string, InstrumentAnswer>
 }

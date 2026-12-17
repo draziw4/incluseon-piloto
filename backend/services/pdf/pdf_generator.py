@@ -17,6 +17,7 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from config import settings
+from services.ai.prompt_builder import CASE_STUDY_SECTIONS
 from services.storage_service import delete_report, read_report, store_report
 
 
@@ -68,7 +69,31 @@ def generate_case_study_pdf_bytes(student_name: str, report_content: str) -> byt
     return buffer.getvalue()
 
 
-def _build_case_study_pdf(destination, student_name: str, report_content: str) -> None:
+def generate_document_pdf_bytes(
+    heading: str,
+    student_name: str,
+    content: str,
+    section_titles: tuple[str, ...],
+) -> bytes:
+    """PDF de um instrumental, PAEE ou PEI."""
+    buffer = BytesIO()
+    _build_case_study_pdf(
+        destination=buffer,
+        student_name=student_name,
+        report_content=content,
+        heading=heading,
+        section_titles=section_titles,
+    )
+    return buffer.getvalue()
+
+
+def _build_case_study_pdf(
+    destination,
+    student_name: str,
+    report_content: str,
+    heading: str = "Estudo de Caso",
+    section_titles: tuple[str, ...] = CASE_STUDY_SECTIONS,
+) -> None:
     doc = SimpleDocTemplate(
         destination,
         pagesize=A4,
@@ -76,7 +101,7 @@ def _build_case_study_pdf(destination, student_name: str, report_content: str) -
         leftMargin=54,
         topMargin=64,
         bottomMargin=54,
-        title=f"Estudo de caso - {student_name}",
+        title=f"{heading} - {student_name}",
         author="IncluseON"
     )
 
@@ -117,7 +142,7 @@ def _build_case_study_pdf(destination, student_name: str, report_content: str) -
     )
 
     title = Paragraph(
-        f"Estudo de Caso<br/><font size='12'>Aluno: {escape(student_name)}</font>",
+        f"{escape(heading)}<br/><font size='12'>Aluno: {escape(student_name)}</font>",
         title_style
     )
 
@@ -135,8 +160,17 @@ def _build_case_study_pdf(destination, student_name: str, report_content: str) -
 
     for paragraph in paragraphs:
         normalized = paragraph.strip().lstrip("#").strip()
-        safe_content = escape(normalized).replace("\n", "<br/>")
+        # O título da seção costuma vir colado ao texto: separa a primeira linha.
+        first_line, _, remainder = normalized.partition("\n")
+        title_line = first_line.strip(" *#")
+        if title_line in section_titles:
+            elements.append(Paragraph(escape(title_line), section_style))
+            normalized = remainder.strip()
+            if not normalized:
+                continue
+        # Relatórios antigos usam a numeração 5.4.x.
         style = section_style if re.match(r"^5\.4\.[1-8]\b", normalized) else body_style
+        safe_content = escape(normalized).replace("\n", "<br/>")
         elements.append(Paragraph(safe_content or " ", style))
 
     # =====================================

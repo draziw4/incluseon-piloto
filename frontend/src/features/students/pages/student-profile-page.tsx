@@ -138,7 +138,7 @@ export function StudentProfilePage() {
             {hasTool(user, "goals") ? <StudentProfileNavButton
               active={activeTab === "goals"}
               icon={<Target size={18} />}
-              label="PAEE e Metas"
+              label="PAEE, PEI e Metas"
               onClick={() => selectTab("goals")}
             /> : null}
             {hasTool(user, "reports") ? <StudentProfileNavButton
@@ -183,7 +183,10 @@ export function StudentProfilePage() {
               <AIReportsPanel studentId={student.id.toString()} />
             )}
             {activeTab === "goals" && (
-              <StudentGoalsPanel studentId={student.id.toString()} canManage={canManageGoals} />
+              <div className="space-y-8">
+                <AssessmentsPanel studentId={student.id.toString()} group="plan" canManage={canManageGoals} />
+                <StudentGoalsPanel studentId={student.id.toString()} canManage={canManageGoals} />
+              </div>
             )}
             {activeTab === "team" && (
               <StudentTeamPanel studentId={student.id.toString()} canManage={canManageTeam} />

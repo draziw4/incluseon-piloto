@@ -74,9 +74,18 @@ Nunca envie essas credenciais para issues públicas nem as grave no repositório
 4. Registrar uma resposta curta para o avaliador.
 5. Implementar alterações em branch curta e repetir a validação antes de publicar.
 
+## Como uma alteração chega ao piloto
+
+1. O push na `main` inicia o CI: lint, testes do frontend, testes do backend com PostgreSQL e Redis, comparação entre os modelos do ORM e as migrações, e auditoria de dependências.
+2. O job `pilot` constrói a mesma imagem usada no Render, sobe o sistema com banco e Redis e testa tela, login e leitura (`infra/render/pilot/smoke-test.sh`).
+3. Com todos os checks verdes, o Render publica sozinho (`autoDeployTrigger: checksPass`). As migrações rodam na inicialização.
+4. `GET /api/ready` mostra a versão no ar. O workflow **Manter piloto acordado**, que também pode ser executado manualmente, compara essa versão com a `main`.
+
+Para desfazer um deploy, use **Rollback** no painel do Render. O rollback não desfaz migrações do banco.
+
 ## Checklist após o deploy
 
-1. `GET /api/ready` retorna `{"status":"ready"}`.
+1. `GET /api/ready` retorna `"status":"ready"` e os 7 primeiros caracteres do commit em `version`.
 2. O frontend abre em `/` e redireciona para `/login` sem sessão.
 3. O login profissional mostra o aviso de ambiente de validação.
 4. Existe somente o aluno sintético esperado.
