@@ -25,7 +25,7 @@ O IncluseON centraliza esse acompanhamento num lugar só, com **permissões por 
 
 - **Registros comportamentais (ABA)**: antecedente, comportamento, consequência, intensidade, ambiente e eficácia da estratégia.
 - **Instrumentais do estudo de caso** conforme a PNEEI (Caderno Pedagógico 3, MEC 2026): entrevista com a família, ficha de observação pedagógica e análise das barreiras, potencialidades e apoios.
-- **Estudo de caso com IA**: gerado de forma assíncrona (Celery + Redis), exportado em PDF e sempre revisado por um profissional. Os dados vão pseudonimizados para o modelo.
+- **Estudo de caso com IA**: segue um modelo editável pelo administrador, com seções e exemplos. O profissional revisa, acrescenta ou refaz cada seção antes de exportar o PDF. Os pedidos ficam no PostgreSQL e são processados em segundo plano (Celery + Redis). Os nomes cadastrados do aluno, do responsável e da escola são trocados antes do envio.
 - **Relatórios diários do profissional de apoio**, com fluxo de revisão e devolutiva do AEE.
 - **PAEE, PEI e metas**, com PDF e aviso de revisão semestral do PAEE, atendimentos, linha do tempo integrada e painel de análise com gráficos.
 - **Central de notificações** por perfil: vínculos, relatórios para revisar, aniversários e cadastros pendentes.

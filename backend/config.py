@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     db_password: SecretStr | None = None
     secret_key: SecretStr
     openai_api_key: SecretStr
+    openai_model: str = "gpt-6.1-terra"
+    # Gera o estudo de caso no próprio processo da API, para ambientes sem worker.
+    ai_jobs_inline: bool = False
     environment: str = "development"
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7

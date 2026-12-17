@@ -1,8 +1,14 @@
+export type ReportSection = {
+  title: string
+  content: string
+}
+
 export type SavedAIReport = {
   id: number
   student_id: number
   report_type: string
   content: string
+  sections: ReportSection[]
   pdf_available: boolean
   model_used?: string | null
   prompt_tokens?: number | null

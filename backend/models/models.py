@@ -1,6 +1,6 @@
 
 from sqlalchemy.orm import Mapped, mapped_column,relationship
-from sqlalchemy import String,Integer,Text,ForeignKey,Date,DateTime,Boolean,Index,UniqueConstraint
+from sqlalchemy import String,Integer,Text,ForeignKey,Date,DateTime,Boolean,Index,UniqueConstraint,text
 from database import Base
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import date,datetime
@@ -800,6 +800,13 @@ class AIReport(Base):
         nullable=False
     )
 
+    # [{"title", "content"}]; nulo nos relatórios anteriores à edição por seção.
+    sections: Mapped[list | None] = mapped_column(
+        JSONB,
+        nullable=True
+    )
+
+    # Só em relatórios antigos: hoje o PDF é gerado no download.
     pdf_path: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True
@@ -876,6 +883,52 @@ class AIReportRevision(Base):
     report: Mapped["AIReport"] = relationship(
         back_populates="revisions"
     )
+
+
+class CaseStudyTemplate(Base):
+    """Esqueleto que a IA segue no estudo de caso. Uma linha por instituição."""
+
+    __tablename__ = "case_study_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # [{"title", "guidance", "example"}]
+    sections: Mapped[list] = mapped_column(JSONB, nullable=False)
+    allow_extra_sections: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
+
+
+class CaseStudyJob(Base):
+    """Pedido de geração. O id também identifica o relatório gerado (AIReport.task_id)."""
+
+    __tablename__ = "case_study_jobs"
+    __table_args__ = (
+        # Clique duplo não gera (nem cobra) dois estudos do mesmo aluno.
+        Index(
+            "uq_case_study_jobs_active_student",
+            "student_id",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'running')"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
 
 class Appointment(Base):
     __tablename__ = "appointments"

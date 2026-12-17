@@ -83,6 +83,18 @@ Nunca envie essas credenciais para issues públicas nem as grave no repositório
 
 Para desfazer um deploy, use **Rollback** no painel do Render. O rollback não desfaz migrações do banco.
 
+## Ligar a IA da OpenAI
+
+O piloto começa no modo demonstrativo, sem IA externa. Antes de ligar, resolva os itens de base legal e transferência internacional de `docs/LGPD.md` ou mantenha somente dados fictícios.
+
+1. Na OpenAI, crie um projeto só para este ambiente, com limite mensal de gasto, e gere uma chave.
+2. No painel do Render, em **Environment**, troque `OPENAI_API_KEY` pela chave e `PILOT_DEMO_MODE` por `false`. Não grave a chave no repositório.
+3. Opcional: `OPENAI_MODEL` troca o modelo (padrão `gpt-6.1-terra`).
+4. Como administrador, abra **Estudos de Caso IA > Modelo do estudo de caso** e ajuste seções, orientações e exemplos.
+5. Gere um estudo com o aluno fictício e revise o resultado.
+
+Para desligar, volte `PILOT_DEMO_MODE` para `true`.
+
 ## Checklist após o deploy
 
 1. `GET /api/ready` retorna `"status":"ready"` e os 7 primeiros caracteres do commit em `version`.

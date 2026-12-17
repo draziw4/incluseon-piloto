@@ -35,6 +35,7 @@ const ReportsPage = lazy(() => modulePages.then((module) => ({ default: module.R
 const AnalyticsPage = lazy(() => modulePages.then((module) => ({ default: module.AnalyticsPage })))
 const PilotFeedbackPage = lazy(() => import("./features/pilot-feedback/pages/pilot-feedback-page").then((module) => ({ default: module.PilotFeedbackPage })))
 const AdminActivityPage = lazy(() => import("./pages/admin-activity-page").then((module) => ({ default: module.AdminActivityPage })))
+const CaseStudyTemplatePage = lazy(() => import("./pages/case-study-template-page").then((module) => ({ default: module.CaseStudyTemplatePage })))
 const AdminProfessionalsPage = lazy(() => import("./pages/admin-professionals-page").then((module) => ({ default: module.AdminProfessionalsPage })))
 
 export default function App() {
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="interviews" element={<ToolRoute tool="interviews"><InterviewsPage /></ToolRoute>} />
             <Route path="goals" element={<ToolRoute tool="goals"><GoalsPage /></ToolRoute>} />
             <Route path="case-studies" element={<ToolRoute tool="ai_case_studies"><CaseStudiesPage /></ToolRoute>} />
+            <Route path="case-studies/model" element={<ToolRoute tool="ai_case_studies"><CaseStudyTemplatePage /></ToolRoute>} />
             <Route path="reports" element={<ToolRoute tool="reports"><ReportsPage /></ToolRoute>} />
             <Route path="analytics" element={<ToolRoute tool="analytics"><AnalyticsPage /></ToolRoute>} />
             <Route path="admin/professionals" element={<ToolRoute tool="admin_professionals"><AdminProfessionalsPage /></ToolRoute>} />

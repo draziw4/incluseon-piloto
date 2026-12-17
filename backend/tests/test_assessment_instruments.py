@@ -144,17 +144,12 @@ class AssessmentInstrumentTests(unittest.TestCase):
             assessments=[make_instrument(
                 "family_interview", interviewee_name="Sicrana de Tal", daily_routine="Dado da entrevista"
             )],
-            behavior_records=[SimpleNamespace()],
-            goals=[SimpleNamespace()],
-            appointments=[SimpleNamespace()],
-            analytics={"records_count": 999},
         )
         for title in CASE_STUDY_SECTIONS:
             self.assertIn(title, prompt)
         self.assertIn("Dado da entrevista", prompt)
         self.assertIn("Ficha de Observação Pedagógica do Estudante: nenhum registro(s)", prompt)
         self.assertNotIn("Diagnóstico sigiloso", prompt)
-        self.assertNotIn("999", prompt)
         self.assertNotIn("Sicrana", prompt)
 
 

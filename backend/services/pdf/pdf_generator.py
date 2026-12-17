@@ -17,56 +17,15 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from config import settings
-from services.ai.prompt_builder import CASE_STUDY_SECTIONS
-from services.storage_service import delete_report, read_report, store_report
+from services.ai.case_study_sections import CASE_STUDY_SECTIONS
+from services.storage_service import delete_report, read_report
 
 
-def generate_case_study_pdf(
-
-    student_name: str,
-
-    report_content: str,
-
-    task_id: str
-):
-
-    # =====================================
-    # CREATE DIRECTORY
-    # =====================================
-
-    reports_directory = Path(settings.reports_directory)
-    reports_directory.mkdir(parents=True, exist_ok=True)
-
-    # =====================================
-    # FILE PATH
-    # =====================================
-
-    pdf_path = str(reports_directory / f"{task_id}.pdf")
-
-    # =====================================
-    # PDF CONFIG
-    # =====================================
-
-    _build_case_study_pdf(
-        destination=pdf_path,
-        student_name=student_name,
-        report_content=report_content,
-    )
-
-    stored_reference = store_report(Path(pdf_path))
-    if settings.storage_backend != "local":
-        Path(pdf_path).unlink(missing_ok=True)
-    return stored_reference
-
-
-def generate_case_study_pdf_bytes(student_name: str, report_content: str) -> bytes:
-    buffer = BytesIO()
-    _build_case_study_pdf(
-        destination=buffer,
-        student_name=student_name,
-        report_content=report_content,
-    )
-    return buffer.getvalue()
+def generate_case_study_pdf_bytes(
+    student_name: str, report_content: str, sections: list[dict] | None = None
+) -> bytes:
+    titles = tuple(section["title"] for section in sections) if sections else CASE_STUDY_SECTIONS
+    return generate_document_pdf_bytes("Estudo de Caso", student_name, report_content, titles)
 
 
 def generate_document_pdf_bytes(
@@ -75,7 +34,7 @@ def generate_document_pdf_bytes(
     content: str,
     section_titles: tuple[str, ...],
 ) -> bytes:
-    """PDF de um instrumental, PAEE ou PEI."""
+    """PDF de um estudo de caso, instrumental, PAEE ou PEI."""
     buffer = BytesIO()
     _build_case_study_pdf(
         destination=buffer,

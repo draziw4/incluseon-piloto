@@ -4,23 +4,6 @@ from urllib.parse import urlparse
 from config import settings
 
 
-def store_report(local_path: Path) -> str:
-    if settings.storage_backend == "local":
-        return str(local_path)
-
-    key = f"reports/{local_path.name}"
-    _s3_client().upload_file(
-        str(local_path),
-        settings.s3_bucket,
-        key,
-        ExtraArgs={
-            "ContentType": "application/pdf",
-            "ServerSideEncryption": "AES256",
-        },
-    )
-    return f"s3://{settings.s3_bucket}/{key}"
-
-
 def read_report(reference: str) -> bytes | None:
     if reference.startswith("s3://"):
         bucket, key = _parse_s3_reference(reference)

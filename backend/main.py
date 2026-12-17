@@ -24,6 +24,7 @@ from routes.pilot_feedback import router as pilot_feedback_router
 from routes.student_progress_reports import router as student_progress_reports_router
 from routes.notifications import router as notifications_router
 from routes.student_folders import router as student_folders_router
+from routes.case_study_template import router as case_study_template_router
 from config import settings
 from sqlalchemy import select
 import logging
@@ -142,6 +143,7 @@ app.include_router(student_router)
 app.include_router(behavior_router)
 app.include_router(assessments_router)
 app.include_router(ai_router)
+app.include_router(case_study_template_router)
 app.include_router(timeline_router)
 app.include_router(analytics_router)
 app.include_router(tasks_router)

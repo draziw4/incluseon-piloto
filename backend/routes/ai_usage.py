@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from typing import Annotated
 
+from config import settings
 from database import get_db
 from access_policy import ToolAccess
 from permissions import require_tool
@@ -18,6 +19,7 @@ from models.models import User
 from schemas.ai_usage import AIUsageResponse
 
 from services.ai_usage_service import (
+    MONTHLY_REPORT_LIMIT,
     count_user_reports_this_month
 )
 
@@ -44,7 +46,7 @@ async def get_my_ai_usage(
         Depends(get_current_user)
     ]
 ):
-    monthly_limit = 30
+    monthly_limit = MONTHLY_REPORT_LIMIT
 
     used_this_month = await count_user_reports_this_month(
         db=db,
@@ -59,5 +61,6 @@ async def get_my_ai_usage(
     return AIUsageResponse(
         used_this_month=used_this_month,
         monthly_limit=monthly_limit,
-        remaining=remaining
+        remaining=remaining,
+        demo_mode=settings.pilot_demo_mode
     )
