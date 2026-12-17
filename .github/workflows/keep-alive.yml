@@ -14,21 +14,32 @@ permissions: {}
 
 concurrency:
   group: keep-alive
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Acessar /api/ready
+      - name: Acessar /api/ready e conferir a versão
         env:
           URL: https://incluseon-piloto-validacao.onrender.com/api/ready
+          EXPECTED: ${{ github.sha }}
         run: |
           for tentativa in 1 2 3; do
-            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$URL" || true)
+            status=$(curl -s -o resposta.json -w '%{http_code}' --max-time 90 "$URL" || true)
             echo "Tentativa $tentativa: HTTP $status"
-            if [ "$status" = "200" ]; then exit 0; fi
+            if [ "$status" = "200" ]; then
+              versao=$(jq -r '.version // "desconhecida"' resposta.json)
+              if [ "$versao" = "${EXPECTED:0:7}" ]; then
+                echo "::notice::Piloto no ar com a versão mais recente ($versao)"
+              else
+                # Só avisa: uma falha aqui viraria um check vermelho no commit e
+                # bloquearia o próprio deploy automático do Render.
+                echo "::warning::No ar: $versao. Versão mais recente: ${EXPECTED:0:7}"
+              fi
+              exit 0
+            fi
             sleep 20
           done
           echo "::warning::Piloto não respondeu 200 após 3 tentativas"

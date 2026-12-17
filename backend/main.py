@@ -25,7 +25,7 @@ from routes.student_progress_reports import router as student_progress_reports_r
 from routes.notifications import router as notifications_router
 from routes.student_folders import router as student_folders_router
 from config import settings
-from sqlalchemy import text
+from sqlalchemy import select
 import logging
 import time
 import uuid
@@ -171,5 +171,5 @@ async def health():
 @app.get("/ready", tags=["Health"])
 async def readiness():
     async with engine.connect() as connection:
-        await connection.execute(text("SELECT 1"))
-    return {"status": "ready"}
+        await connection.execute(select(1))
+    return {"status": "ready", "version": (settings.render_git_commit or "dev")[:7]}

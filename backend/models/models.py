@@ -1,6 +1,6 @@
 
 from sqlalchemy.orm import Mapped, mapped_column,relationship
-from sqlalchemy import String,Integer,Text,ForeignKey,Date,DateTime,Boolean,UniqueConstraint
+from sqlalchemy import String,Integer,Text,ForeignKey,Date,DateTime,Boolean,Index,UniqueConstraint
 from database import Base
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import date,datetime
@@ -207,10 +207,13 @@ class User(Base):
 
 class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="password_reset_tokens_token_hash_key"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id"), nullable=False, index=True
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     token_hash: Mapped[str] = mapped_column(
         String(64), nullable=False, unique=True, index=True
@@ -224,6 +227,14 @@ class PasswordResetToken(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
+    __table_args__ = (
+        Index(
+            "ix_notifications_recipient_unread_created",
+            "recipient_user_id",
+            "read_at",
+            "created_at",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     recipient_user_id: Mapped[int] = mapped_column(
@@ -320,7 +331,7 @@ class Student(Base):
     )
 
     strengths: Mapped[str | None] = mapped_column(
-        Text,
+        String,
         nullable=True
     )
 
@@ -414,6 +425,7 @@ class Student(Base):
     assessments: Mapped[
     list["Assessment"]
 ] = relationship(
+    back_populates="student",
     cascade="all, delete-orphan"
 )
     learning_profile: Mapped[str | None]
@@ -710,7 +722,7 @@ class Assessment(Base):
         nullable=True,
     )
 
-    student: Mapped["Student"] = relationship()
+    student: Mapped["Student"] = relationship(back_populates="assessments")
 
     psychologist: Mapped["User | None"] = relationship()
 

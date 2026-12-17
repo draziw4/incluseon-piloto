@@ -14,6 +14,7 @@ permissions:
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -26,16 +27,21 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       DATABASE_URL: postgresql+asyncpg://incluseon:test-password@localhost:5432/incluseon_test
       SECRET_KEY: test-secret-key-that-is-not-used-in-production
       OPENAI_API_KEY: test-key
       REDIS_URL: redis://localhost:6379/0
+      # Liga os testes que usam banco e Redis de verdade.
+      INTEGRATION_DATABASE_URL: postgresql+asyncpg://incluseon:test-password@localhost:5432/incluseon_test
+      DELETION_TEST_DATABASE_URL: postgresql+asyncpg://incluseon:test-password@localhost:5432/incluseon_test
     services:
       postgres:
         image: postgres:16-alpine
@@ -70,11 +76,16 @@ jobs:
           cache: pip
       - run: pip install -r ../requirements.txt pip-audit
       - run: alembic upgrade head
+      - name: Modelos do ORM iguais ao banco
+        run: alembic check
+      - name: Última migração pode ser desfeita
+        run: alembic downgrade -1 && alembic upgrade head
       - run: python -m unittest discover -s tests -v
       - run: pip-audit -r ../requirements.txt
 
   containers:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: cp backend/.env.example backend/.env
@@ -84,8 +95,62 @@ jobs:
       - run: docker build -f frontend/Dockerfile.render -t incluseon-render-frontend:test .
       - run: docker build -f infra/render/minio/Dockerfile -t incluseon-render-minio:test .
 
+  # Constrói a mesma imagem que o Render publica e testa o sistema no ar, com
+  # banco e Redis, antes de liberar o deploy.
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: incluseon
+          POSTGRES_USER: incluseon
+          POSTGRES_PASSWORD: test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incluseon -d incluseon"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/render/pilot/Dockerfile -t incluseon-pilot:test .
+      - name: Iniciar o piloto
+        run: |
+          docker run -d --name pilot --network host \
+            -e PORT=10000 \
+            -e ENVIRONMENT=pilot \
+            -e PILOT_DEMO_MODE=true \
+            -e DATABASE_URL=postgresql://incluseon:test-password@localhost:5432/incluseon \
+            -e REDIS_URL=redis://localhost:6379/0 \
+            -e SECRET_KEY=test-secret-key-that-is-not-used-in-production \
+            -e OPENAI_API_KEY=pilot-demo-no-external-ai \
+            -e REPORTS_DIRECTORY=/tmp/generated_reports \
+            -e ALLOWED_HOSTS=localhost \
+            -e PILOT_ADMIN_EMAIL=admin@example.com \
+            -e PILOT_ADMIN_PASSWORD=ci-only-password-1 \
+            -e PILOT_PROFESSIONAL_EMAIL=prof@example.com \
+            -e PILOT_PROFESSIONAL_PASSWORD=ci-only-password-2 \
+            incluseon-pilot:test
+      - name: Testar o piloto no ar
+        env:
+          BASE_URL: http://localhost:10000
+          LOGIN_EMAIL: prof@example.com
+          LOGIN_PASSWORD: ci-only-password-2
+        run: bash infra/render/pilot/smoke-test.sh
+      - name: Logs do piloto
+        if: failure()
+        run: docker logs pilot
+
   infrastructure:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
