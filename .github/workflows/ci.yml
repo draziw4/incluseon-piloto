@@ -126,11 +126,9 @@ jobs:
           docker run -d --name pilot --network host \
             -e PORT=10000 \
             -e ENVIRONMENT=pilot \
-            -e PILOT_DEMO_MODE=true \
             -e DATABASE_URL=postgresql://incluseon:test-password@localhost:5432/incluseon \
             -e REDIS_URL=redis://localhost:6379/0 \
             -e SECRET_KEY=test-secret-key-that-is-not-used-in-production \
-            -e OPENAI_API_KEY=pilot-demo-no-external-ai \
             -e REPORTS_DIRECTORY=/tmp/generated_reports \
             -e ALLOWED_HOSTS=localhost \
             -e PILOT_ADMIN_EMAIL=admin@example.com \
@@ -144,6 +142,8 @@ jobs:
           LOGIN_EMAIL: prof@example.com
           LOGIN_PASSWORD: ci-only-password-2
         run: bash infra/render/pilot/smoke-test.sh
+      - name: Sem configuração, a IA externa fica desligada
+        run: docker exec pilot python -c "from config import settings; assert settings.pilot_demo_mode"
       - name: Logs do piloto
         if: failure()
         run: docker logs pilot
