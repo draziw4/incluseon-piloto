@@ -18,7 +18,7 @@ import { useStudentAIReports } from "../hooks/use-student-id-reports"
 import { useAIUsage } from "../hooks/use-ai-usage"
 
 import { AIUsageCard } from "./ai-usage-card"
-import { SavedAIReportCard } from "./saved-ai-report-card"
+import { ReportHistory } from "./report-history"
 import { EditAIReportModal } from "./edit-ai-report-modal"
 import type { SavedAIReport } from "../types/saved-ai-report"
 import { downloadAIReport } from "../api/download-ai-report"
@@ -68,10 +68,7 @@ export function AIReportsPanel({ studentId }: Props) {
     isError: isErrorSavedReports
   } = useStudentAIReports(studentId)
 
-  const {
-    data: aiUsage,
-    isLoading: isLoadingAIUsage
-  } = useAIUsage()
+  const { data: aiUsage } = useAIUsage()
 
   const isProcessing =
     taskStatus?.status === "PENDING" ||
@@ -215,6 +212,8 @@ export function AIReportsPanel({ studentId }: Props) {
             )}
           </button>
         </div>
+
+        {aiUsage && <AIUsageCard usage={aiUsage} />}
       </section>
 
       <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
@@ -263,14 +262,6 @@ export function AIReportsPanel({ studentId }: Props) {
             </div>
           </div>
         </div>
-      )}
-
-      {isLoadingAIUsage && (
-        <LoadingSkeleton label="Carregando uso da IA..." />
-      )}
-
-      {aiUsage && (
-        <AIUsageCard usage={aiUsage} />
       )}
 
       {hasReachedLimit && (
@@ -341,11 +332,11 @@ export function AIReportsPanel({ studentId }: Props) {
       <section className="space-y-4">
         <div>
           <h3 className="text-lg font-bold text-blue-950">
-            Histórico de relatórios
+            Estudos gerados
           </h3>
 
           <p className="text-sm text-zinc-500">
-            Relatórios já gerados para este aluno.
+            Organizados por mês. Abra uma pasta e clique em um estudo para ler.
           </p>
         </div>
 
@@ -363,18 +354,13 @@ export function AIReportsPanel({ studentId }: Props) {
           !isErrorSavedReports &&
           savedReports &&
           savedReports.length > 0 && (
-            <div className="space-y-4">
-              {savedReports.map((report) => (
-                <SavedAIReportCard
-                  key={report.id}
-                  report={report}
-                  canEdit={canEditReports}
-                  isDownloading={downloadingReportId === report.id}
-                  onEdit={() => setEditingReport(report)}
-                  onDownload={() => handleDownload(report)}
-                />
-              ))}
-            </div>
+            <ReportHistory
+              reports={savedReports}
+              canEdit={canEditReports}
+              downloadingReportId={downloadingReportId}
+              onEdit={setEditingReport}
+              onDownload={handleDownload}
+            />
           )}
 
         {!isLoadingSavedReports &&
