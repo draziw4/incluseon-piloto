@@ -13,12 +13,13 @@ from typing import Annotated
 
 from database import get_db
 from access_policy import ToolAccess
-from permissions import require_tool
+from permissions import require_role, require_tool
 
 from dependencies import get_current_user
 
 from models.models import (
     User,
+    UserRole,
     AIReport,
     AIReportRevision
 )
@@ -131,6 +132,29 @@ async def update_ai_report(
         delete_generated_report(previous_pdf_path)
 
     return report
+
+
+@router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_ai_report(
+    report_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_role([UserRole.ADMIN, UserRole.AEE]))],
+):
+    """Apaga o estudo e todas as versões anteriores. Só administrador e AEE."""
+    report = await get_ai_report_or_404(db, report_id)
+    await require_student_permission(
+        db=db,
+        user=current_user,
+        student_id=report.student_id,
+        permission="can_generate_ai_report"
+    )
+    pdf_path = report.pdf_path
+
+    await db.delete(report)
+    await db.commit()
+
+    if pdf_path:
+        delete_generated_report(pdf_path)
 
 
 @router.get("/{report_id}/download")

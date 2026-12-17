@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.models import AIReport, CaseStudyJob
@@ -12,19 +12,33 @@ DAILY_REWRITE_LIMIT = 60
 
 
 async def count_user_reports_this_month(db: AsyncSession, user_id: int) -> int:
-    """Estudos gerados no mês, mais os que estão em andamento."""
+    """Estudos gerados no mês, mais os que estão em andamento.
+
+    Conta pelos pedidos, para que apagar um estudo não devolva a cota. Estudos
+    sem pedido (modo demonstrativo ou anteriores à fila) contam pelo relatório.
+    """
     month_start = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    reports = await db.scalar(
-        select(func.count())
-        .select_from(AIReport)
-        .where(AIReport.created_by_id == user_id, AIReport.created_at >= month_start)
-    )
-    active = await db.scalar(
+    jobs = await db.scalar(
         select(func.count())
         .select_from(CaseStudyJob)
-        .where(CaseStudyJob.user_id == user_id, CaseStudyJob.status.in_(("pending", "running")))
+        .where(
+            CaseStudyJob.user_id == user_id,
+            or_(
+                CaseStudyJob.status.in_(("pending", "running")),
+                and_(CaseStudyJob.status == "done", CaseStudyJob.updated_at >= month_start),
+            ),
+        )
     )
-    return (reports or 0) + (active or 0)
+    reports_without_job = await db.scalar(
+        select(func.count())
+        .select_from(AIReport)
+        .where(
+            AIReport.created_by_id == user_id,
+            AIReport.created_at >= month_start,
+            ~exists().where(CaseStudyJob.id == AIReport.task_id),
+        )
+    )
+    return (jobs or 0) + (reports_without_job or 0)
 
 
 async def register_section_rewrite(user_id: int) -> None:

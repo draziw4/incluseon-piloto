@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { ChevronDown, Download, Folder, FolderOpen, Pencil } from "lucide-react"
+import { ChevronDown, Download, Folder, FolderOpen, Pencil, Trash2 } from "lucide-react"
 
 import { filterByDay, groupByMonth, parseServerDate, type MonthGroup } from "../report-history"
 import type { SavedAIReport } from "../types/saved-ai-report"
@@ -10,9 +10,12 @@ const MONTHS_PER_PAGE = 4
 
 type ReportActions = {
   canEdit: boolean
+  canDelete: boolean
   downloadingReportId: number | null
+  deletingReportId: number | null
   onEdit: (report: SavedAIReport) => void
   onDownload: (report: SavedAIReport) => void
+  onDelete: (report: SavedAIReport) => void
 }
 
 type Props = ReportActions & {
@@ -183,7 +186,19 @@ type ReportRowProps = ReportActions & {
   onToggle: () => void
 }
 
-function ReportRow({ report, isLatest, isOpen, onToggle, canEdit, downloadingReportId, onEdit, onDownload }: ReportRowProps) {
+function ReportRow({
+  report,
+  isLatest,
+  isOpen,
+  onToggle,
+  canEdit,
+  canDelete,
+  downloadingReportId,
+  deletingReportId,
+  onEdit,
+  onDownload,
+  onDelete,
+}: ReportRowProps) {
   const createdAt = parseServerDate(report.created_at)
   const day = createdAt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" })
   const time = createdAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
@@ -231,6 +246,18 @@ function ReportRow({ report, isLatest, isOpen, onToggle, canEdit, downloadingRep
               className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60"
             >
               <Download size={16} /> {isDownloading ? "Baixando..." : "PDF"}
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(report)}
+              disabled={deletingReportId !== null}
+              aria-label={`Apagar ${name}`}
+              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+            >
+              <Trash2 size={16} />
+              <span className="hidden sm:inline">{deletingReportId === report.id ? "Apagando..." : "Apagar"}</span>
             </button>
           )}
         </div>

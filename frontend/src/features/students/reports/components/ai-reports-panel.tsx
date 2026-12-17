@@ -16,12 +16,14 @@ import { useGenerateCaseStudy } from "../hooks/use-generate-case-study"
 import { useActiveCaseStudy, useTaskStatus } from "../hooks/use-task-status"
 import { useStudentAIReports } from "../hooks/use-student-id-reports"
 import { useAIUsage } from "../hooks/use-ai-usage"
+import { useDeleteAIReport } from "../hooks/use-delete-ai-report"
 
 import { AIUsageCard } from "./ai-usage-card"
 import { ReportHistory } from "./report-history"
 import { EditAIReportModal } from "./edit-ai-report-modal"
 import type { SavedAIReport } from "../types/saved-ai-report"
 import { downloadAIReport } from "../api/download-ai-report"
+import { parseServerDate } from "../report-history"
 import { hasTool } from "@/features/auth/access"
 import { useAuth } from "@/features/auth/hooks/use-auth"
 import { useStudentProfessionals } from "../../team/hooks/use-student-professionals"
@@ -40,6 +42,8 @@ type Props = {
 export function AIReportsPanel({ studentId }: Props) {
   const [taskId, setTaskId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [historyError, setHistoryError] = useState<string | null>(null)
+  const [dismissedTaskId, setDismissedTaskId] = useState<string | null>(null)
   const [editingReport, setEditingReport] = useState<SavedAIReport | null>(null)
   const [downloadingReportId, setDownloadingReportId] = useState<number | null>(null)
   const { user } = useAuth()
@@ -57,10 +61,12 @@ export function AIReportsPanel({ studentId }: Props) {
   const queryClient = useQueryClient()
 
   const generateMutation = useGenerateCaseStudy()
+  const deleteMutation = useDeleteAIReport(studentId)
 
   const { data: activeTaskId } = useActiveCaseStudy(studentId)
   // Retoma um pedido em andamento quando a página é reaberta.
-  const { data: taskStatus } = useTaskStatus(taskId ?? activeTaskId ?? null)
+  const currentTaskId = taskId ?? activeTaskId ?? null
+  const { data: taskStatus } = useTaskStatus(currentTaskId)
 
   const {
     data: savedReports,
@@ -82,7 +88,7 @@ export function AIReportsPanel({ studentId }: Props) {
     generateMutation.isError
 
   const hasSuccess =
-    taskStatus?.status === "SUCCESS"
+    taskStatus?.status === "SUCCESS" && currentTaskId !== dismissedTaskId
 
   const currentUserLink = professionals?.find(
     (professional) => professional.user_id === user?.id
@@ -91,6 +97,9 @@ export function AIReportsPanel({ studentId }: Props) {
     user?.role === "admin" ||
     student?.psychologist_id === user?.id ||
     Boolean(currentUserLink?.can_generate_ai_report)
+  // A mesma regra é conferida no servidor.
+  const canDeleteReports =
+    canEditReports && (user?.role === "admin" || user?.role === "aee")
 
   useEffect(() => {
     if (taskStatus?.status === "SUCCESS") {
@@ -135,7 +144,7 @@ export function AIReportsPanel({ studentId }: Props) {
 
   async function handleDownload(report: SavedAIReport) {
     try {
-      setActionError(null)
+      setHistoryError(null)
       setDownloadingReportId(report.id)
       const file = await downloadAIReport(report.id)
       const url = URL.createObjectURL(file)
@@ -147,14 +156,29 @@ export function AIReportsPanel({ studentId }: Props) {
       link.remove()
       URL.revokeObjectURL(url)
     } catch (error) {
-      setActionError(getApiErrorMessage(error))
+      setHistoryError(getApiErrorMessage(error))
     } finally {
       setDownloadingReportId(null)
     }
   }
 
+  async function handleDelete(report: SavedAIReport) {
+    const date = parseServerDate(report.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+    if (!window.confirm(`Apagar o estudo de caso de ${date} e todas as suas versões? Esta ação não pode ser desfeita.`)) return
+
+    try {
+      setHistoryError(null)
+      await deleteMutation.mutateAsync(report.id)
+      // O aviso de "pronto" pode ser justamente do estudo apagado.
+      if (hasSuccess) setDismissedTaskId(currentTaskId)
+    } catch (error) {
+      setHistoryError(getApiErrorMessage(error))
+    }
+  }
+
   return (
-    <div className="space-y-6">
+    // Espaço no fim para o botão flutuante de feedback não cobrir a lista.
+    <div className="space-y-6 pb-16">
       <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
@@ -340,6 +364,12 @@ export function AIReportsPanel({ studentId }: Props) {
           </p>
         </div>
 
+        {historyError && (
+          <p role="alert" className="flex gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+            <AlertCircle size={18} className="shrink-0" /> {historyError}
+          </p>
+        )}
+
         {isLoadingSavedReports && (
           <LoadingSkeleton label="Carregando histórico de relatórios..." />
         )}
@@ -357,9 +387,12 @@ export function AIReportsPanel({ studentId }: Props) {
             <ReportHistory
               reports={savedReports}
               canEdit={canEditReports}
+              canDelete={canDeleteReports}
               downloadingReportId={downloadingReportId}
               onEdit={setEditingReport}
               onDownload={handleDownload}
+              deletingReportId={deleteMutation.isPending ? deleteMutation.variables : null}
+              onDelete={handleDelete}
             />
           )}
 
