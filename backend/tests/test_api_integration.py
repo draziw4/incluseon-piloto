@@ -37,6 +37,7 @@ class ApiIntegrationTests(unittest.IsolatedAsyncioTestCase):
             for key, role in (
                 ("aee", UserRole.AEE),
                 ("outro_aee", UserRole.AEE),
+                ("psicologo", UserRole.PSYCHOLOGIST),
                 ("apoio", UserRole.SUPPORT_PROFESSIONAL),
                 ("admin", UserRole.ADMIN),
             ):
@@ -264,6 +265,58 @@ class ApiIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(denied.status_code, 403)
         unchanged = (await aee.get(f"/ai-reports/student/{self.student_id}")).json()[0]
         self.assertEqual(unchanged["revision"], 2)
+
+    async def test_only_admin_and_linked_aee_delete_case_studies(self):
+        from unittest.mock import AsyncMock, patch
+
+        from sqlalchemy import func, select
+
+        from database import AsyncSessionLocal
+        from models.models import AIReportRevision, StudentProfessional, StudentProfessionalRole
+        from services.ai import jobs, report_service
+
+        aee, admin = self.clients["aee"], self.clients["admin"]
+        await self.fill_instruments()
+        async with AsyncSessionLocal() as db:
+            # O psicólogo pode gerar e editar, mas não apagar.
+            db.add(StudentProfessional(
+                student_id=self.student_id,
+                user_id=self.user_ids["psicologo"],
+                role_in_student=StudentProfessionalRole.PSYCHOLOGIST,
+                can_view=True,
+                can_view_reports=True,
+                can_generate_ai_report=True,
+            ))
+            await db.commit()
+
+        async def generate():
+            with patch("routes.ai.dispatch_job", AsyncMock()):
+                job_id = (await aee.post(f"/ai/student/{self.student_id}/case-study")).json()["task_id"]
+            with patch.object(report_service, "generate_json", AsyncMock(side_effect=self.fake_ai)):
+                await jobs.process_job(job_id)
+            return (await aee.get(f"/ai-reports/student/{self.student_id}")).json()[0]
+
+        report = await generate()
+        url = f"/ai-reports/{report['id']}"
+        edit = {"sections": report["sections"], "expected_revision": 1}
+        self.assertEqual((await self.clients["psicologo"].patch(url, json=edit)).status_code, 200)
+        for denied in ("psicologo", "apoio", "outro_aee"):
+            self.assertEqual((await self.clients[denied].delete(url)).status_code, 403, denied)
+
+        self.assertEqual((await aee.delete(url)).status_code, 204)
+        self.assertEqual((await aee.delete(url)).status_code, 404)
+        self.assertEqual((await aee.get(f"/ai-reports/student/{self.student_id}")).json(), [])
+        async with AsyncSessionLocal() as db:
+            revisions = await db.scalar(
+                select(func.count()).select_from(AIReportRevision).where(AIReportRevision.report_id == report["id"])
+            )
+        self.assertEqual(revisions, 0)
+        # Apagar não devolve a cota: a geração já foi paga.
+        self.assertEqual((await aee.get("/ai/usage/me")).json()["used_this_month"], 1)
+
+        report = await generate()
+        self.assertEqual((await aee.get("/ai/usage/me")).json()["used_this_month"], 2)
+        self.assertEqual((await admin.delete(f"/ai-reports/{report['id']}")).status_code, 204)
 
     async def test_lost_or_interrupted_jobs_recover(self):
         from datetime import datetime, timedelta
