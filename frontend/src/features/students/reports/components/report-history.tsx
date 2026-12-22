@@ -2,8 +2,11 @@ import { useState } from "react"
 
 import { ChevronDown, Download, Folder, FolderOpen, Pencil, Trash2 } from "lucide-react"
 
-import { filterByDay, groupByMonth, parseServerDate, type MonthGroup } from "../report-history"
+import { filterByDay, groupByMonth, type MonthGroup } from "../report-history"
 import type { SavedAIReport } from "../types/saved-ai-report"
+import { parseServerDate } from "@/utils/server-date"
+import { ReportRevisions } from "./report-revisions"
+import { ReportSections } from "./report-sections"
 
 const REPORTS_PER_PAGE = 5
 const MONTHS_PER_PAGE = 4
@@ -265,17 +268,11 @@ function ReportRow({
 
       {isOpen && (
         <div className="mb-3 mt-1 rounded-xl bg-slate-50 p-4">
-          <div className="max-h-[28rem] space-y-4 overflow-y-auto">
-            {report.sections.map((section, index) => (
-              <section key={index}>
-                <h4 className="text-sm font-bold text-blue-950">{section.title}</h4>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">{section.content}</p>
-              </section>
-            ))}
-          </div>
+          <ReportSections sections={report.sections} />
           <p className="mt-4 border-t border-blue-100 pt-3 text-xs text-zinc-500">
             IA: {report.model_used || "não informado"} · Tokens usados: {report.total_tokens ?? "não registrado"}
           </p>
+          {report.revision > 1 && <ReportRevisions report={report} />}
         </div>
       )}
     </li>

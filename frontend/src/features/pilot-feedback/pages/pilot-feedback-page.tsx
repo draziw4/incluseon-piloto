@@ -7,6 +7,7 @@ import { getApiErrorMessage } from "@/routes/utils/get-api-error-message"
 import { usePilotFeedback, useUpdatePilotFeedback } from "../hooks"
 import type { FeedbackCategory, FeedbackStatus, PilotFeedback } from "../types"
 import { LoadingSkeleton } from "@/components/loading-skeleton"
+import { parseServerDate } from "@/utils/server-date"
 
 
 const statusLabels: Record<FeedbackStatus, string> = {
@@ -68,7 +69,7 @@ function FeedbackCard({ feedback, isAdmin }: { feedback: PilotFeedback; isAdmin:
   return (
     <article className="rounded-3xl border border-blue-100 bg-white p-6 shadow-sm">
       <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
-        <div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{categoryLabels[feedback.category]}</span><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{statusLabels[feedback.status]}</span></div><h2 className="mt-3 text-lg font-bold text-blue-950">{feedback.title}</h2><p className="mt-1 text-xs text-zinc-400">Tela: {feedback.page_path} · {new Date(feedback.created_at).toLocaleString("pt-BR")}</p></div>
+        <div><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{categoryLabels[feedback.category]}</span><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{statusLabels[feedback.status]}</span></div><h2 className="mt-3 text-lg font-bold text-blue-950">{feedback.title}</h2><p className="mt-1 text-xs text-zinc-400">Tela: {feedback.page_path} · {parseServerDate(feedback.created_at).toLocaleString("pt-BR")}</p></div>
         {isAdmin && <div className="text-sm md:text-right"><p className="font-semibold text-zinc-700">{feedback.author_name}</p><p className="text-xs text-zinc-500">{feedback.author_email}</p></div>}
       </div>
       <div className="mt-5 grid gap-4 md:grid-cols-2"><div className="rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-zinc-400">Relato</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-700">{feedback.details}</p></div><div className="rounded-2xl bg-blue-50 p-4"><p className="text-xs font-bold uppercase tracking-wide text-blue-500">Resultado esperado</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-blue-950">{feedback.expected_result || "Não informado"}</p></div></div>

@@ -5,6 +5,7 @@ from statistics import mean
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from date_utils import current_local_date, utc_to_local
 from models.models import BehaviorRecord, StudentGoal, StudentProgressReport
 
 
@@ -63,7 +64,7 @@ def build_student_analytics(
     goals,
     reference_date: date | None = None,
 ):
-    today = reference_date or date.today()
+    today = reference_date or current_local_date()
     behavior_metrics = _build_behavior_metrics(behavior_records)
     report_metrics = _build_report_metrics(progress_reports, today)
     indicator_averages = _build_indicator_averages(progress_reports)
@@ -110,7 +111,7 @@ def _build_behavior_metrics(records):
         "most_common_environment": Counter(environments).most_common(1)[0][0] if environments else None,
         "most_effective_strategy": Counter(effective_strategies).most_common(1)[0][0] if effective_strategies else None,
         "intensity_evolution": [
-            {"date": record.created_at.strftime("%d/%m"), "intensity": record.intensity}
+            {"date": utc_to_local(record.created_at).strftime("%d/%m"), "intensity": record.intensity}
             for record in records
             if record.intensity is not None and record.created_at is not None
         ],

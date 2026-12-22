@@ -8,6 +8,7 @@ import { useStudentGoals } from "../hooks/use-student-goals"
 import type { StudentGoal } from "../types/student-goal"
 import { StudentGoalModal } from "./student-goal-modal"
 import { LoadingSkeleton } from "@/components/loading-skeleton"
+import { parseServerDate } from "@/utils/server-date"
 
 type Props = {
   studentId: string
@@ -111,7 +112,7 @@ function GoalCard({ goal, canManage, onEdit, onDelete }: { goal: StudentGoal; ca
 
       <div className="mt-4 grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
         <Info label="Prazo" value={goal.target_date ? new Date(`${goal.target_date}T00:00:00`).toLocaleDateString("pt-BR") : "Sem prazo"} />
-        <Info label="Última atualização" value={new Date(goal.updated_at).toLocaleDateString("pt-BR")} />
+        <Info label="Última atualização" value={parseServerDate(goal.updated_at).toLocaleDateString("pt-BR")} />
       </div>
 
       {goal.evidence_notes && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-zinc-600"><strong>Evidências:</strong> {goal.evidence_notes}</div>}

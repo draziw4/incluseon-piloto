@@ -1,7 +1,9 @@
 import json
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
+
+from date_utils import current_local_date, utc_to_local
 
 
 # Definições dos instrumentais e documentos da PNEEI (Caderno Pedagógico 3,
@@ -400,7 +402,7 @@ def _observation_date(assessment) -> date:
     try:
         return date.fromisoformat((assessment.assessment_data or {}).get("observation_date") or "")
     except (TypeError, ValueError):
-        return assessment.created_at.date()
+        return utc_to_local(assessment.created_at).date()
 
 
 def select_case_study_sources(assessments: Iterable, today: date | None = None) -> list:
@@ -421,7 +423,7 @@ def select_case_study_sources(assessments: Iterable, today: date | None = None) 
             selected.extend(by_type.get(legacy_type, [])[:1])
         elif current_type == "pedagogical_observation":
             ordered = sorted(records, key=_observation_date, reverse=True)
-            limit = (today or datetime.utcnow().date()) - OBSERVATION_WINDOW
+            limit = (today or current_local_date()) - OBSERVATION_WINDOW
             recent = [item for item in ordered if _observation_date(item) >= limit]
             selected.extend((recent or ordered[:1])[:MAX_OBSERVATIONS])
         else:

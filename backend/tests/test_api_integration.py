@@ -266,6 +266,23 @@ class ApiIntegrationTests(unittest.IsolatedAsyncioTestCase):
         unchanged = (await aee.get(f"/ai-reports/student/{self.student_id}")).json()[0]
         self.assertEqual(unchanged["revision"], 2)
 
+    async def test_appointment_in_the_next_hours_is_still_upcoming(self):
+        from datetime import timedelta
+
+        from date_utils import current_local_datetime
+
+        aee = self.clients["aee"]
+        for hours in (-1, 1):  # um já passou, outro é daqui a uma hora
+            response = await aee.post("/appointments", json={
+                "student_id": self.student_id,
+                "appointment_type": "aee",
+                "scheduled_at": (current_local_datetime() + timedelta(hours=hours)).isoformat(),
+            })
+            self.assertIn(response.status_code, (200, 201), response.text)
+        summary = (await aee.get("/dashboard/summary")).json()
+        self.assertEqual(summary["metrics"]["upcoming_appointments"], 1)
+        self.assertEqual(len([r for r in summary["reminders"] if r["type"] == "appointment"]), 1)
+
     async def test_only_admin_and_linked_aee_delete_case_studies(self):
         from unittest.mock import AsyncMock, patch
 
@@ -300,6 +317,17 @@ class ApiIntegrationTests(unittest.IsolatedAsyncioTestCase):
         url = f"/ai-reports/{report['id']}"
         edit = {"sections": report["sections"], "expected_revision": 1}
         self.assertEqual((await self.clients["psicologo"].patch(url, json=edit)).status_code, 200)
+        versions = (await aee.get(f"{url}/revisions")).json()
+        self.assertEqual([(v["revision"], v["author_name"]) for v in versions], [(1, None)])
+        self.assertEqual(versions[0]["sections"], report["sections"])
+        self.assertEqual(versions[0]["saved_at"], report["created_at"])
+        edit = {"sections": [{"title": "Título próprio", "content": "Texto novo. " * 20}], "expected_revision": 2}
+        self.assertEqual((await aee.patch(url, json=edit)).status_code, 200)
+        versions = (await aee.get(f"{url}/revisions")).json()
+        self.assertEqual([v["revision"] for v in versions], [2, 1])
+        self.assertIsNotNone(versions[0]["author_name"])
+        self.assertIsNone(versions[1]["author_name"])
+        self.assertEqual((await self.clients["outro_aee"].get(f"{url}/revisions")).status_code, 403)
         for denied in ("psicologo", "apoio", "outro_aee"):
             self.assertEqual((await self.clients[denied].delete(url)).status_code, 403, denied)
 

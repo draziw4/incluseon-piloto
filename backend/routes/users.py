@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
+from date_utils import current_local_datetime
 from dependencies import get_current_user
 from access_policy import (
     ROLE_LABELS,
@@ -247,7 +248,7 @@ async def get_user_deletion_impact(
         db,
         select(func.count(Appointment.id)).where(
             Appointment.professional_id == user.id,
-            Appointment.scheduled_at >= datetime.utcnow(),
+            Appointment.scheduled_at >= current_local_datetime(),
             Appointment.status.in_([AppointmentStatus.SCHEDULED, AppointmentStatus.PENDING]),
         ),
     )
@@ -380,7 +381,7 @@ async def delete_user(
             update(Appointment)
             .where(
                 Appointment.professional_id == user.id,
-                Appointment.scheduled_at >= datetime.utcnow(),
+                Appointment.scheduled_at >= current_local_datetime(),
                 Appointment.status.in_([AppointmentStatus.SCHEDULED, AppointmentStatus.PENDING]),
             )
             .values(status=AppointmentStatus.CANCELED)

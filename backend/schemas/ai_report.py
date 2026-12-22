@@ -39,6 +39,13 @@ class SectionRewriteResponse(BaseModel):
     content: str
 
 
+class AIReportRevisionResponse(BaseModel):
+    revision: int
+    sections: list[dict]
+    author_name: str | None
+    saved_at: datetime
+
+
 class AIReportResponse(BaseModel):
     id: int
     student_id: int

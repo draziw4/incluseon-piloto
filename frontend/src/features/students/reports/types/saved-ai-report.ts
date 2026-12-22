@@ -3,6 +3,13 @@ export type ReportSection = {
   content: string
 }
 
+export type AIReportRevision = {
+  revision: number
+  sections: { title: string; content: string }[]
+  author_name: string | null
+  saved_at: string
+}
+
 export type SavedAIReport = {
   id: number
   student_id: number
