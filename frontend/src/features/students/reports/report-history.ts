@@ -1,14 +1,11 @@
+import { parseServerDate } from "@/utils/server-date"
+
 type Dated = { created_at: string }
 
 export type MonthGroup<T> = {
   key: string
   label: string
   items: T[]
-}
-
-/** A API envia as datas em UTC, sem indicar o fuso. */
-export function parseServerDate(value: string) {
-  return new Date(/(Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value}Z`)
 }
 
 /** Dia no fuso de quem está usando, como AAAA-MM-DD. */

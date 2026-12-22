@@ -6,20 +6,28 @@ import { Navbar } from "../components/navbar";
 import { isPilotMode } from "../config/pilot";
 import { FeedbackLauncher } from "../features/pilot-feedback/components/feedback-launcher";
 
+/** Em telas pequenas o menu fica por cima da página (abaixo do "md" do Tailwind). */
+const isSmallScreen = () => window.matchMedia("(max-width: 767px)").matches;
+
 export function DashboardLayout() {
   const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (isSmallScreen()) return false;
     const saved = window.localStorage.getItem("incluseon:sidebar-open");
     return saved === null ? true : saved === "true";
   });
 
   useEffect(() => {
+    // A preferência salva vale só para telas grandes.
+    if (isSmallScreen()) return;
     window.localStorage.setItem("incluseon:sidebar-open", String(sidebarOpen));
   }, [sidebarOpen]);
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onNavigate={() => {
+        if (isSmallScreen()) setSidebarOpen(false);
+      }} />
 
       {sidebarOpen && (
         <button

@@ -1,6 +1,7 @@
 """Seções do estudo de caso: modelo padrão e conversão entre seções e texto."""
 
 import re
+from collections.abc import Iterable
 
 # Ordem das quatro etapas do Caderno Pedagógico 3 da PNEEI. O administrador pode
 # trocar títulos, orientações e exemplos pela tela do modelo.
@@ -49,14 +50,15 @@ def join_sections(sections: list[dict]) -> str:
     return "\n\n".join(f"{section['title']}\n{section['content']}".strip() for section in sections)
 
 
-def split_sections(content: str) -> list[dict]:
-    """Divide em seções um relatório salvo antes de elas serem gravadas."""
+def split_sections(content: str, extra_titles: Iterable[str] = ()) -> list[dict]:
+    """Divide em seções um relatório guardado só como texto."""
+    titles = {*CASE_STUDY_SECTIONS, *extra_titles}
     sections: list[dict] = []
     current = {"title": "Apresentação", "lines": []}
     for line in content.splitlines():
         title = line.strip(" *#")
         # 5.4.x é a numeração do modelo anterior.
-        if title in CASE_STUDY_SECTIONS or re.match(r"^5\.4\.[1-8]\b", title):
+        if title in titles or re.match(r"^5\.4\.[1-8]\b", title):
             sections.append(current)
             current = {"title": title, "lines": []}
         else:

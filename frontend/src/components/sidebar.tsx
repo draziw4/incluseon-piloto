@@ -9,9 +9,10 @@ import { navigationItems } from "../routes/navigation"
 type SidebarProps = {
   open: boolean
   onClose: () => void
+  onNavigate: () => void
 }
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onClose, onNavigate }: SidebarProps) {
   const { user, logout } = useAuth()
 
   if (!open) return null
@@ -52,6 +53,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               key={item.path}
               to={item.path}
               end={item.path === "/"}
+              onClick={onNavigate}
               className={({ isActive }) =>
                 [
                   "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200",
@@ -69,7 +71,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       </nav>
 
       <div className="space-y-3 border-t border-blue-100 p-4">
-        <NavLink to="/settings" className="flex w-full items-center gap-3 rounded-xl border border-blue-100 px-3 py-3 text-sm font-medium text-blue-700 transition-all duration-200 hover:bg-blue-50">
+        <NavLink to="/settings" onClick={onNavigate} className="flex w-full items-center gap-3 rounded-xl border border-blue-100 px-3 py-3 text-sm font-medium text-blue-700 transition-all duration-200 hover:bg-blue-50">
           <Settings size={18} />
           Configurações
         </NavLink>

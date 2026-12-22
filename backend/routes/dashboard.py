@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
 
 from database import get_db
+from date_utils import current_local_datetime
 from access_policy import ToolAccess, role_has_tool
 from permissions import require_tool
 from dependencies import get_current_user
@@ -41,11 +42,12 @@ async def get_dashboard_summary(
     visible_student_ids = get_visible_student_ids_query(current_user).subquery()
     visible_ids_select = select(visible_student_ids.c.id)
 
-    now = datetime.utcnow()
+    # Atendimentos e prazos usam a hora local; created_at é gravado em UTC.
+    now = current_local_datetime()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow_start = today_start + timedelta(days=1)
     next_week = now + timedelta(days=7)
-    seven_days_ago = now - timedelta(days=7)
+    seven_days_ago = datetime.utcnow() - timedelta(days=7)
 
     students_count = await scalar_count(
         db,

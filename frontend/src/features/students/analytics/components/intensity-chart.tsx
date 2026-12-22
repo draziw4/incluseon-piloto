@@ -9,6 +9,7 @@ import {
 } from "recharts"
 
 import type { BehaviorRecord } from "../../behavior/types/behavior-record"
+import { parseServerDate } from "@/utils/server-date"
 
 type Props = {
   records: BehaviorRecord[]
@@ -18,7 +19,7 @@ export function IntensityChart({ records }: Props) {
   const chartData = records
     .filter((record) => record.intensity !== null && record.intensity !== undefined)
     .map((record) => ({
-      date: new Date(record.created_at).toLocaleDateString("pt-BR"),
+      date: parseServerDate(record.created_at).toLocaleDateString("pt-BR"),
       intensity: record.intensity
     }))
     .reverse()

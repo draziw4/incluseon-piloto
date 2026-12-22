@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 
 import { useNotificationMutations, useNotifications } from "../hooks/use-notifications"
 import type { AppNotification } from "../types/notification"
+import { parseServerDate } from "@/utils/server-date"
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
@@ -135,6 +136,5 @@ function notificationTone(eventType: string) {
 }
 
 function formatNotificationDate(value: string) {
-  const utcValue = /(?:Z|[+-]\d\d:\d\d)$/.test(value) ? value : `${value}Z`
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(utcValue))
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(parseServerDate(value))
 }

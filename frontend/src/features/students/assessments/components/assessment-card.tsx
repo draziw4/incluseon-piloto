@@ -14,6 +14,7 @@ import {
   rowHasContent,
   type InstrumentField,
 } from "../instrument-definitions"
+import { parseServerDate } from "@/utils/server-date"
 
 type Props = {
   assessment: Assessment
@@ -135,7 +136,7 @@ function getRecordDate(assessment: Assessment) {
   const data = assessment.assessment_data
   const informed = [data.observation_date, data.interview_date, data.analysis_date, data.plan_date]
     .find((value): value is string => typeof value === "string" && value.length > 0)
-  return informed ? formatIsoDate(informed) : new Date(assessment.created_at).toLocaleDateString("pt-BR")
+  return informed ? formatIsoDate(informed) : parseServerDate(assessment.created_at).toLocaleDateString("pt-BR")
 }
 
 function formatAssessmentType(type: string) {

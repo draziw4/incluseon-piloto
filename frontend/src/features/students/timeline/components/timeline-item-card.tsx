@@ -7,6 +7,7 @@ import {
 } from "lucide-react"
 
 import type { TimelineItem } from "../types/timeline-item"
+import { parseServerDate } from "@/utils/server-date"
 
 type Props = {
   item: TimelineItem
@@ -51,7 +52,7 @@ export function TimelineItemCard({ item }: Props) {
             </div>
 
             <span className="w-fit rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-              {new Date(item.created_at).toLocaleDateString("pt-BR")}
+              {parseServerDate(item.created_at).toLocaleDateString("pt-BR")}
             </span>
           </div>
 

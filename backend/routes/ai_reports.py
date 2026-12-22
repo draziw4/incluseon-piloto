@@ -24,9 +24,9 @@ from models.models import (
     AIReportRevision
 )
 
-from schemas.ai_report import AIReportResponse, AIReportUpdate
+from schemas.ai_report import AIReportResponse, AIReportRevisionResponse, AIReportUpdate
 
-from services.ai.case_study_sections import join_sections
+from services.ai.case_study_sections import join_sections, split_sections
 from services.permissions_service import (
     require_student_permission,
     require_student_report_access
@@ -132,6 +132,45 @@ async def update_ai_report(
         delete_generated_report(previous_pdf_path)
 
     return report
+
+
+@router.get("/{report_id}/revisions", response_model=list[AIReportRevisionResponse])
+async def list_ai_report_revisions(
+    report_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+):
+    """Versões anteriores à atual, da mais nova para a mais antiga."""
+    report = await get_ai_report_or_404(db, report_id)
+    await require_student_report_access(
+        db=db,
+        user=current_user,
+        student_id=report.student_id
+    )
+    rows = (
+        await db.execute(
+            select(AIReportRevision, User.name)
+            .outerjoin(User, User.id == AIReportRevision.edited_by_id)
+            .where(AIReportRevision.report_id == report.id)
+            .order_by(AIReportRevision.revision)
+        )
+    ).all()
+
+    # Cada linha guarda o texto antigo com quem o substituiu e quando. Por isso,
+    # autor e data de uma versão estão na linha da versão anterior.
+    # O modelo pode ter títulos próprios; os da versão atual ajudam a separar.
+    titles = [section["title"] for section in report.sections or []]
+    versions = []
+    author_name, saved_at = None, report.created_at
+    for row, editor_name in rows:
+        versions.append({
+            "revision": row.revision,
+            "sections": split_sections(row.content, titles),
+            "author_name": author_name,
+            "saved_at": saved_at,
+        })
+        author_name, saved_at = editor_name, row.created_at
+    return versions[::-1]
 
 
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

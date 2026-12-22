@@ -1,6 +1,7 @@
 import { CalendarDays, ClipboardCheck, Pencil, Trash2 } from "lucide-react"
 
 import type { StudentProgressReport } from "../types/student-progress-report"
+import { parseServerDate } from "@/utils/server-date"
 
 type Props = {
   report: StudentProgressReport
@@ -72,7 +73,7 @@ export function StudentProgressReportCard({ report, canChange, canReview, onEdit
           </div>
           <h3 className="text-lg font-bold text-blue-950">{report.title}</h3>
           <p className="mt-1 text-xs text-zinc-500">
-            Registrado por {report.created_by_name || "profissional não identificado"} em {new Date(report.created_at).toLocaleDateString("pt-BR")}
+            Registrado por {report.created_by_name || "profissional não identificado"} em {parseServerDate(report.created_at).toLocaleDateString("pt-BR")}
           </p>
         </div>
 
@@ -89,7 +90,7 @@ export function StudentProgressReportCard({ report, canChange, canReview, onEdit
         <div className={`mt-4 rounded-xl border p-4 ${report.review_status === "needs_adjustment" ? "border-red-100 bg-red-50" : "border-emerald-100 bg-emerald-50"}`}>
           <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Parecer do AEE</p>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-700">{report.review_notes}</p>
-          <p className="mt-2 text-xs text-zinc-500">Avaliado por {report.reviewed_by_name || "profissional do AEE"}{report.reviewed_at ? ` em ${new Date(report.reviewed_at).toLocaleDateString("pt-BR")}` : ""}</p>
+          <p className="mt-2 text-xs text-zinc-500">Avaliado por {report.reviewed_by_name || "profissional do AEE"}{report.reviewed_at ? ` em ${parseServerDate(report.reviewed_at).toLocaleDateString("pt-BR")}` : ""}</p>
         </div>
       ) : null}
 
